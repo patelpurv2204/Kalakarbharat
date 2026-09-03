@@ -1,0 +1,556 @@
+/* ==========================================================
+   KalakarBharat — Mobile-Only Overrides
+   ALL rules live inside @media so desktop is NEVER touched.
+   ========================================================== */
+
+/* ==========================================================
+   TABLET (≤ 768px) — Dashboard Pages
+   ========================================================== */
+@media (max-width: 768px) {
+
+  /* ---- Topbar ---- */
+  .topbar {
+    padding: 0 12px;
+    gap: 10px;
+    height: 56px;
+  }
+  .topbar-title {
+    font-size: 0.95rem;
+  }
+  .topbar-actions {
+    gap: 4px;
+  }
+  .topbar-actions .btn-icon,
+  .topbar-actions .dark-toggle {
+    width: 34px;
+    height: 34px;
+  }
+  .notification-btn .notification-dot {
+    width: 7px;
+    height: 7px;
+    top: 3px;
+    right: 3px;
+  }
+
+  /* ---- Sidebar ---- */
+  .sidebar {
+    width: 280px;
+    box-shadow: 4px 0 30px rgba(0,0,0,0.3);
+  }
+  .sidebar-toggle {
+    display: grid;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: var(--paper-2);
+    border: 1.5px solid var(--line);
+    cursor: pointer;
+    z-index: 110;
+  }
+  .sidebar-toggle svg {
+    width: 20px;
+    height: 20px;
+  }
+  .sidebar-overlay.is-open {
+    display: block;
+    background: rgba(0,0,0,0.5);
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+  }
+
+  /* ---- Main Content ---- */
+  .main-content {
+    padding: 16px 14px;
+    padding-bottom: 80px; /* space for bottom nav */
+  }
+
+  /* ---- Stat Cards ---- */
+  .grid-4 {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 10px;
+  }
+  .stat-card {
+    padding: 16px 10px;
+  }
+  .stat-value {
+    font-size: 1.3rem;
+  }
+  .stat-label {
+    font-size: 0.72rem;
+  }
+  .stat-change {
+    font-size: 0.65rem;
+  }
+
+  /* ---- Grid 2 / Grid 3 ---- */
+  .grid-2, .grid-3 {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  /* ---- Cards ---- */
+  .card {
+    padding: 16px;
+    border-radius: 14px;
+  }
+  .card-header {
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .card-title {
+    font-size: 0.9rem;
+  }
+
+  /* ---- Section Headers ---- */
+  .section-header {
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .section-title {
+    font-size: 0.95rem;
+  }
+
+  /* ---- Tables (better mobile scroll) ---- */
+  .table-wrap {
+    margin: 0 -14px;
+    padding: 0 14px;
+    -webkit-overflow-scrolling: touch;
+  }
+  table {
+    min-width: 600px;
+  }
+  th {
+    font-size: 0.65rem;
+    padding: 10px 12px;
+    white-space: nowrap;
+  }
+  td {
+    padding: 10px 12px;
+    font-size: 0.8rem;
+  }
+
+  /* ---- Tabs ---- */
+  .tabs {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    flex-wrap: nowrap;
+  }
+  .tab {
+    padding: 7px 14px;
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+
+  /* ---- Buttons ---- */
+  .btn {
+    padding: 9px 16px;
+    font-size: 0.78rem;
+    gap: 6px;
+  }
+  .btn-lg {
+    padding: 12px 22px;
+    font-size: 0.82rem;
+  }
+  .btn-sm {
+    padding: 6px 12px;
+    font-size: 0.7rem;
+  }
+  .btn-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  /* ---- Tags ---- */
+  .tag {
+    padding: 4px 10px;
+    font-size: 0.7rem;
+  }
+
+  /* ---- Badges ---- */
+  .badge {
+    font-size: 0.65rem;
+    padding: 3px 8px;
+  }
+
+  /* ---- Search Box ---- */
+  .search-box input {
+    padding: 9px 14px 9px 36px;
+    font-size: 0.82rem;
+  }
+
+  /* ---- Inputs & Forms ---- */
+  input, select, textarea {
+    padding: 10px 12px;
+    font-size: 0.88rem;
+  }
+
+  /* ---- Progress Bars ---- */
+  .progress-bar {
+    height: 5px;
+  }
+
+  /* ---- Avatar sizes ---- */
+  .avatar {
+    width: 36px;
+    height: 36px;
+  }
+  .avatar-lg {
+    width: 48px;
+    height: 48px;
+  }
+  .avatar-xl {
+    width: 64px;
+    height: 64px;
+  }
+
+  /* ---- Sidebar Link Touch Targets ---- */
+  .sidebar-link {
+    padding: 12px 14px;
+    font-size: 0.88rem;
+    min-height: 44px;
+  }
+
+  /* ---- Empty State ---- */
+  .empty-state {
+    padding: 40px 16px;
+  }
+  .empty-state h3 {
+    font-size: 1rem;
+  }
+
+  /* ---- Landing Page: Hero ---- */
+  .hero {
+    padding: 60px 16px 32px;
+  }
+  .hero-title {
+    font-size: clamp(1.6rem, 7vw, 2.4rem);
+  }
+  .hero-sub {
+    font-size: 0.9rem;
+  }
+  .hero-stats {
+    gap: 16px;
+    justify-content: center;
+  }
+  .hero-stats strong {
+    font-size: 1.1rem;
+  }
+  .hero-stats span {
+    font-size: 0.72rem;
+  }
+  .hero-cta {
+    gap: 10px;
+    justify-content: center;
+  }
+  .hero-cta .btn {
+    padding: 12px 20px;
+    font-size: 0.82rem;
+  }
+
+  /* ---- Landing Page: How It Works ---- */
+  .how-steps {
+    gap: 12px;
+  }
+  .how-card {
+    padding: 16px;
+  }
+
+  /* ---- Landing Page: Split Panels ---- */
+  .split {
+    gap: 0;
+  }
+  .split-panel {
+    padding: 24px 16px;
+  }
+
+  /* ---- Landing Page: Chat Bubbles ---- */
+  .chat-bubble {
+    padding: 12px 14px;
+  }
+
+  /* ---- Landing Page: CTA Band ---- */
+  .cta-band {
+    padding: 40px 16px;
+  }
+  .cta-band h2 {
+    font-size: clamp(1.2rem, 5vw, 1.6rem);
+  }
+
+  /* ---- Landing Page: Footer ---- */
+  .site-footer {
+    padding: 32px 16px;
+  }
+  .footer-grid {
+    gap: 24px;
+  }
+
+  /* ---- Marquee ---- */
+  .marquee {
+    padding: 10px 0;
+  }
+  .marquee-track span {
+    font-size: 0.75rem;
+    padding: 6px 14px;
+  }
+
+  /* ---- Scroll to Top ---- */
+  .scroll-top {
+    bottom: 80px; /* above bottom nav */
+    width: 40px;
+    height: 40px;
+  }
+  .scroll-top svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  /* ---- Kalakar Cards (homepage) ---- */
+  .kalakar-card .kk-inner {
+    padding: 14px;
+  }
+
+  /* ---- Creator Cards ---- */
+  .creator-card {
+    border-radius: 14px;
+  }
+
+  /* ---- Story Cards ---- */
+  .story-card {
+    padding: 16px;
+  }
+
+  /* ---- Value Cards ---- */
+  .value-card {
+    padding: 16px;
+  }
+
+  /* ---- FAQ ---- */
+  .faq-item {
+    padding: 14px;
+  }
+
+  /* ---- Trust Band ---- */
+  .trust-band {
+    padding: 14px 16px;
+  }
+  .trust-item {
+    font-size: 0.72rem;
+    gap: 6px;
+  }
+  .trust-item svg {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+/* ==========================================================
+   MOBILE BOTTOM NAV — Dashboard Pages (≤ 768px)
+   ========================================================== */
+@media (max-width: 768px) {
+  .mobile-bottom-nav {
+    display: flex !important;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 150;
+    background: var(--paper-2);
+    border-top: 1px solid var(--line);
+    padding: 6px 0;
+    padding-bottom: max(6px, env(safe-area-inset-bottom));
+    box-shadow: 0 -2px 16px rgba(0,0,0,0.08);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+  .mobile-bottom-nav a {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 6px 4px;
+    text-decoration: none;
+    color: var(--ink-soft);
+    font-size: 0.62rem;
+    font-weight: 600;
+    transition: color 0.2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .mobile-bottom-nav a svg {
+    width: 22px;
+    height: 22px;
+    stroke-width: 1.8;
+  }
+  .mobile-bottom-nav a.active {
+    color: var(--violet);
+  }
+  .mobile-bottom-nav a.active svg {
+    transform: scale(1.1);
+  }
+  /* Hide on desktop */
+  .desktop-only {
+    display: block;
+  }
+}
+
+/* ==========================================================
+   SMALL MOBILE (≤ 480px) — Extra Tight Layouts
+   ========================================================== */
+@media (max-width: 480px) {
+
+  /* ---- Topbar ---- */
+  .topbar {
+    padding: 0 10px;
+    height: 52px;
+    gap: 8px;
+  }
+  .topbar-title {
+    font-size: 0.85rem;
+    letter-spacing: -0.02em;
+  }
+
+  /* ---- Sidebar ---- */
+  .sidebar {
+    width: 260px;
+  }
+  .sidebar-logo {
+    padding: 0 16px 20px;
+  }
+  .sidebar-section {
+    padding: 6px 10px;
+  }
+  .sidebar-link {
+    padding: 11px 12px;
+    font-size: 0.82rem;
+  }
+
+  /* ---- Content ---- */
+  .main-content {
+    padding: 12px 10px;
+    padding-bottom: 80px;
+  }
+
+  /* ---- Stat Cards ---- */
+  .stat-card {
+    padding: 14px 8px;
+  }
+  .stat-value {
+    font-size: 1.15rem;
+  }
+  .stat-label {
+    font-size: 0.68rem;
+  }
+
+  /* ---- Grid 4: 2x2 ---- */
+  .grid-4 {
+    gap: 8px;
+  }
+
+  /* ---- Cards ---- */
+  .card {
+    padding: 14px;
+    border-radius: 12px;
+  }
+  .card-title {
+    font-size: 0.85rem;
+  }
+
+  /* ---- Buttons ---- */
+  .btn {
+    padding: 8px 14px;
+    font-size: 0.75rem;
+    border-radius: 999px;
+  }
+  .btn-lg {
+    padding: 11px 20px;
+    font-size: 0.78rem;
+  }
+
+  /* ---- Tables ---- */
+  td {
+    padding: 8px 10px;
+    font-size: 0.75rem;
+  }
+  th {
+    font-size: 0.6rem;
+    padding: 8px 10px;
+  }
+
+  /* ---- Tabs ---- */
+  .tabs {
+    gap: 2px;
+    padding: 3px;
+  }
+  .tab {
+    padding: 6px 12px;
+    font-size: 0.72rem;
+  }
+
+  /* ---- Hero ---- */
+  .hero {
+    padding: 50px 12px 24px;
+  }
+  .hero-title {
+    font-size: clamp(1.4rem, 6vw, 2rem);
+  }
+  .hero-sub {
+    font-size: 0.85rem;
+  }
+  .hero-cta .btn {
+    padding: 10px 18px;
+    font-size: 0.78rem;
+  }
+
+  /* ---- Marquee ---- */
+  .marquee-track span {
+    font-size: 0.68rem;
+    padding: 5px 10px;
+  }
+
+  /* ---- CTA Band ---- */
+  .cta-band h2 {
+    font-size: 1.1rem;
+  }
+  .cta-band p {
+    font-size: 0.85rem;
+  }
+
+  /* ---- Footer ---- */
+  .footer-col h4 {
+    font-size: 0.78rem;
+  }
+  .footer-col a {
+    font-size: 0.78rem;
+  }
+  .footer-brand p {
+    font-size: 0.75rem;
+  }
+
+  /* ---- Empty State ---- */
+  .empty-state {
+    padding: 32px 12px;
+  }
+
+  /* ---- Kalakar Cards ---- */
+  .kalakar-card .kk-inner {
+    padding: 12px;
+  }
+  .kk-name {
+    font-size: 0.88rem;
+  }
+  .kk-role {
+    font-size: 0.72rem;
+  }
+}
+
+/* ==========================================================
+   DESKTOP: hide mobile-only elements
+   ========================================================== */
+@media (min-width: 769px) {
+  .mobile-bottom-nav {
+    display: none !important;
+  }
+}

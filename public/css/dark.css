@@ -1,0 +1,277 @@
+/* ==========================================================
+   KalakarBharat — Dark Mode (global, linked on every page)
+   ========================================================== */
+
+/* ---------- Toggle Button ---------- */
+.dark-toggle {
+  display: grid; place-items: center;
+  width: 38px; height: 38px; border-radius: 12px;
+  border: 1.5px solid var(--line); background: var(--paper-2);
+  cursor: pointer; transition: all 0.3s ease; flex-shrink: 0;
+}
+.dark-toggle:hover {
+  border-color: var(--violet); background: rgba(108,60,233,0.08); transform: scale(1.05);
+}
+.dark-toggle svg { width: 18px; height: 18px; transition: transform 0.4s cubic-bezier(0.22,1,0.36,1); }
+.dark-toggle .icon-moon { display: block; }
+.dark-toggle .icon-sun  { display: none; }
+[data-theme="dark"] .dark-toggle .icon-moon { display: none; }
+[data-theme="dark"] .dark-toggle .icon-sun  { display: block; }
+[data-theme="dark"] .dark-toggle {
+  background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.15); color: var(--paper);
+}
+
+/* ---------- Token Overrides ---------- */
+[data-theme="dark"] {
+  --ink: #F6F3FF;
+  --ink-soft: #B0A8C4;
+  --paper: #0D0618;
+  --paper-2: #1A1030;
+  --line: rgba(246,243,255,0.12);
+}
+
+/* ---------- Body & Base ---------- */
+[data-theme="dark"] body {
+  background: var(--paper);
+  color: var(--ink);
+}
+[data-theme="dark"] a { color: inherit; }
+[data-theme="dark"] img { opacity: 0.92; }
+
+/* ---------- Header ---------- */
+[data-theme="dark"] .site-header { background: rgba(13,6,24,0.88); border-bottom-color: var(--line); }
+[data-theme="dark"] .main-nav a { color: var(--ink-soft); }
+[data-theme="dark"] .main-nav a:hover { color: var(--violet); }
+[data-theme="dark"] .logo-text { color: var(--ink); }
+[data-theme="dark"] .logo-mark { color: #fff; }
+
+/* ---------- Buttons ---------- */
+[data-theme="dark"] .btn-ghost {
+  border-color: rgba(255,255,255,0.15); color: var(--ink);
+}
+[data-theme="dark"] .btn-ghost:hover {
+  border-color: var(--violet); color: var(--violet);
+}
+
+/* ---------- Cards (generic) ---------- */
+[data-theme="dark"] .card {
+  background: var(--paper-2); border-color: var(--line);
+}
+[data-theme="dark"] .card:hover {
+  border-color: rgba(108,60,233,0.4); box-shadow: var(--shadow-md);
+}
+
+/* ---------- Inputs ---------- */
+[data-theme="dark"] input,
+[data-theme="dark"] select,
+[data-theme="dark"] textarea {
+  background: var(--paper-2); border-color: var(--line); color: var(--ink);
+}
+[data-theme="dark"] input:focus,
+[data-theme="dark"] select:focus,
+[data-theme="dark"] textarea:focus {
+  border-color: var(--violet);
+}
+
+/* ---------- Trust Band ---------- */
+[data-theme="dark"] .trust-band { background: var(--paper-2); border-color: var(--line); }
+[data-theme="dark"] .trust-item svg { color: var(--lime); }
+
+/* ---------- Marquee ---------- */
+[data-theme="dark"] .marquee { background: #12082a; border-top-color: var(--violet); border-bottom-color: var(--pink); }
+[data-theme="dark"] .marquee-track span { border-color: rgba(255,255,255,0.3); color: #fff; }
+[data-theme="dark"] .marquee-track span:nth-child(3n+1) { color: var(--lime); border-color: var(--lime); }
+[data-theme="dark"] .marquee-track span:nth-child(3n+2) { color: var(--pink); border-color: var(--pink); }
+
+/* ---------- Section Dots ---------- */
+[data-theme="dark"] .section-dots span { opacity: 0.25; }
+
+/* ---------- Section Text ---------- */
+[data-theme="dark"] .section-eyebrow { color: var(--violet); }
+[data-theme="dark"] .section-title { color: var(--ink); }
+[data-theme="dark"] p { color: var(--ink-soft); }
+[data-theme="dark"] h1, [data-theme="dark"] h2, [data-theme="dark"] h3,
+[data-theme="dark"] h4, [data-theme="dark"] h5, [data-theme="dark"] h6 { color: var(--ink); }
+
+/* ---------- Hero ---------- */
+[data-theme="dark"] .hero-sub { color: var(--ink-soft); }
+[data-theme="dark"] .hero-stats span { color: var(--ink-soft); }
+
+/* ---------- Hero Visual Cards ---------- */
+[data-theme="dark"] .hero-card {
+  box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+  border-color: rgba(255,255,255,0.08);
+}
+[data-theme="dark"] .hero-card:hover {
+  box-shadow: 0 28px 60px rgba(0,0,0,0.55);
+}
+[data-theme="dark"] .hc-level { background: rgba(255,255,255,0.1); color: var(--lime); }
+[data-theme="dark"] .hc-stats span { background: var(--paper); border-color: var(--line); color: var(--ink-soft); }
+[data-theme="dark"] .hc-name { color: var(--ink); }
+[data-theme="dark"] .hc-role { color: var(--ink-soft); }
+[data-theme="dark"] .chip { background: var(--paper-2); border-color: var(--ink); color: var(--ink); box-shadow: 0 8px 20px rgba(0,0,0,0.35); }
+[data-theme="dark"] .sparkle-dot { opacity: 0.6; }
+
+/* ---------- How It Works Cards ---------- */
+[data-theme="dark"] .how-card {
+  background: var(--paper-2); border-color: rgba(255,255,255,0.1); box-shadow: 6px 6px 0 rgba(255,255,255,0.03);
+}
+[data-theme="dark"] .how-card:nth-child(1) { background: var(--paper-2); }
+[data-theme="dark"] .how-card:nth-child(2) { background: var(--paper-2); }
+[data-theme="dark"] .how-card:nth-child(3) { background: var(--paper-2); }
+[data-theme="dark"] .how-card:hover { box-shadow: 9px 9px 0 rgba(255,255,255,0.05); }
+[data-theme="dark"] .how-card p { color: var(--ink-soft); }
+
+/* ---------- Kalakar Grid (Creator Cards) ---------- */
+[data-theme="dark"] .kalakar-card .kk-inner { background: var(--paper-2); }
+[data-theme="dark"] .kk-stats span { background: var(--paper); border-color: var(--line); color: var(--ink-soft); }
+
+/* ---------- Split Panels ---------- */
+[data-theme="dark"] .split-panel.panel-startups { background: var(--paper-2); color: var(--ink); }
+[data-theme="dark"] .split-panel.panel-startups .split-copy-light { color: var(--ink-soft); }
+[data-theme="dark"] .split-panel.panel-startups .split-list li { color: var(--ink-soft); }
+[data-theme="dark"] .split-panel.panel-kalakars { background: #0e1a08; color: var(--ink); }
+[data-theme="dark"] .split-panel.panel-kalakars .split-copy-dark { color: var(--ink-soft); }
+[data-theme="dark"] .split-panel.panel-kalakars .split-list li { color: var(--ink-soft); }
+
+/* ---------- Chat Bubbles ---------- */
+[data-theme="dark"] .bubble-left { background: var(--paper-2); border-color: var(--line); }
+[data-theme="dark"] .bubble-left p { color: var(--ink); }
+[data-theme="dark"] .chat-name { color: var(--ink-soft); }
+[data-theme="dark"] .bubble-right .chat-name { color: rgba(255,255,255,0.6); }
+
+/* ---------- CTA Band ---------- */
+[data-theme="dark"] .cta-band { background: linear-gradient(135deg, #0a0418 0%, #12082a 30%, #0a0418 60%, #180830 100%); }
+[data-theme="dark"] .cta-band h2 { color: var(--ink); }
+
+/* ---------- Footer ---------- */
+[data-theme="dark"] .site-footer { background: var(--paper-2); }
+[data-theme="dark"] .footer-bottom { border-top-color: rgba(255,255,255,0.1); }
+[data-theme="dark"] .footer-brand p { color: var(--ink-soft); }
+[data-theme="dark"] .footer-col a { color: var(--ink-soft); }
+[data-theme="dark"] .footer-col a:hover { color: var(--ink); }
+
+/* ---------- Scroll to Top ---------- */
+[data-theme="dark"] .scroll-top { box-shadow: 0 4px 20px rgba(108,60,233,0.3); }
+
+/* ---------- Badges ---------- */
+[data-theme="dark"] .badge-violet { background: rgba(108,60,233,0.2); color: #b39cff; }
+[data-theme="dark"] .badge-pink { background: rgba(255,77,148,0.2); color: #ff7ab5; }
+[data-theme="dark"] .badge-lime { background: rgba(207,255,77,0.15); color: var(--lime); }
+[data-theme="dark"] .badge-success { background: rgba(34,197,94,0.15); color: #4ade80; }
+[data-theme="dark"] .badge-warning { background: rgba(245,158,11,0.15); color: #fbbf24; }
+[data-theme="dark"] .badge-danger { background: rgba(239,68,68,0.15); color: #f87171; }
+
+/* ---------- Sidebar ---------- */
+[data-theme="dark"] .sidebar { background: #080312; }
+[data-theme="dark"] .sidebar-logo { border-bottom-color: rgba(255,255,255,0.08); }
+[data-theme="dark"] .sidebar-section .sidebar-label { color: rgba(255,255,255,0.3); }
+[data-theme="dark"] .sidebar-link { color: rgba(255,255,255,0.55); }
+[data-theme="dark"] .sidebar-link:hover { background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.9); }
+[data-theme="dark"] .sidebar-link.active { background: var(--violet); color: #fff; }
+[data-theme="dark"] .sidebar-user { border-top-color: rgba(255,255,255,0.08); }
+[data-theme="dark"] .sidebar-user-role { color: rgba(255,255,255,0.4); }
+
+/* ---------- Buttons ---------- */
+[data-theme="dark"] .btn-primary { background: var(--violet); color: #fff; }
+[data-theme="dark"] .btn-primary:hover { background: var(--violet-deep); }
+[data-theme="dark"] .btn-solid { background: var(--paper-2); color: var(--ink); border-color: var(--line); }
+[data-theme="dark"] .btn-icon { background: var(--paper-2); border-color: var(--line); color: var(--ink); }
+[data-theme="dark"] .btn-icon:hover { border-color: var(--violet); color: var(--violet); }
+
+/* ---------- Notification ---------- */
+[data-theme="dark"] .notification-dot { border-color: var(--paper-2); }
+
+/* ---------- Topbar ---------- */
+[data-theme="dark"] .topbar-search input { background: var(--paper-2); border-color: var(--line); color: var(--ink); }
+
+/* ---------- Tabs ---------- */
+[data-theme="dark"] .tabs { background: var(--paper-2); border-color: var(--line); }
+[data-theme="dark"] .tab { color: var(--ink-soft); }
+[data-theme="dark"] .tab.active { background: var(--violet); color: #fff; }
+
+/* ---------- Tags ---------- */
+[data-theme="dark"] .tag { background: var(--paper-2); border-color: var(--line); color: var(--ink-soft); }
+[data-theme="dark"] .tag-active { background: var(--violet); color: #fff; border-color: var(--violet); }
+
+/* ---------- Progress ---------- */
+[data-theme="dark"] .progress-bar { background: rgba(255,255,255,0.08); }
+
+/* ---------- Stat Cards ---------- */
+[data-theme="dark"] .stat-value { color: var(--ink); }
+[data-theme="dark"] .stat-label { color: var(--ink-soft); }
+[data-theme="dark"] .stat-change { color: var(--ink-soft); }
+[data-theme="dark"] .stat-up { color: var(--success); }
+[data-theme="dark"] .stat-down { color: var(--danger); }
+
+/* ---------- Empty State ---------- */
+[data-theme="dark"] .empty-state p { color: var(--ink-soft); }
+
+/* ---------- Tables ---------- */
+[data-theme="dark"] th { color: var(--ink-soft); border-bottom-color: var(--line); }
+[data-theme="dark"] td { border-bottom-color: var(--line); color: var(--ink-soft); }
+[data-theme="dark"] tr:hover td { background: rgba(108,60,233,0.06); }
+
+/* ---------- Sidebar (Dashboard pages) ---------- */
+[data-theme="dark"] .topbar { background: rgba(13,6,24,0.88); border-bottom-color: var(--line); }
+[data-theme="dark"] .topbar-title { color: var(--ink); }
+[data-theme="dark"] .main-content { background: var(--paper); }
+
+/* ---------- Search Box ---------- */
+[data-theme="dark"] .search-box svg { color: var(--ink-soft); }
+
+/* ==========================================================
+   PAGE-SPECIFIC OVERRIDES
+   ========================================================== */
+
+/* ---------- Crafts Page ---------- */
+[data-theme="dark"] .craft-chip { background: var(--paper-2); border-color: rgba(255,255,255,0.15); color: var(--ink); }
+[data-theme="dark"] .craft-chip:hover { border-color: var(--violet); }
+[data-theme="dark"] .craft-chip.is-active { background: var(--violet); border-color: var(--violet); color: #fff; }
+[data-theme="dark"] .cc-inner { background: var(--paper-2); }
+[data-theme="dark"] .cc-stats span { background: var(--paper); border-color: var(--line); color: var(--ink-soft); }
+[data-theme="dark"] .cc-skill { background: rgba(108,60,233,0.2); color: #b39cff; }
+
+/* ---------- About Page ---------- */
+[data-theme="dark"] .about-content p { color: var(--ink-soft); }
+[data-theme="dark"] .value-card { background: var(--paper-2); border-color: rgba(255,255,255,0.1); box-shadow: 6px 6px 0 rgba(255,255,255,0.03); }
+[data-theme="dark"] .value-card:nth-child(1) { background: var(--paper-2); }
+[data-theme="dark"] .value-card:nth-child(2) { background: var(--paper-2); }
+[data-theme="dark"] .value-card:nth-child(3) { background: var(--paper-2); }
+[data-theme="dark"] .value-card:hover { box-shadow: 9px 9px 0 rgba(255,255,255,0.05); }
+[data-theme="dark"] .team-card h4 { color: var(--ink); }
+[data-theme="dark"] .team-card p { color: var(--ink-soft); }
+
+/* ---------- Stories Page ---------- */
+[data-theme="dark"] .story-card { background: var(--paper-2); border-color: var(--line); }
+[data-theme="dark"] .story-quote { color: var(--ink-soft); }
+[data-theme="dark"] .stat-item .big { color: var(--ink); }
+[data-theme="dark"] .stat-item p { color: var(--ink-soft); }
+
+/* ---------- How It Works Page ---------- */
+[data-theme="dark"] .step-row { border-bottom-color: var(--line); }
+[data-theme="dark"] .step-row:hover { background: rgba(108,60,233,0.04); }
+[data-theme="dark"] .faq-item { border-bottom-color: var(--line); }
+[data-theme="dark"] .faq-question { color: var(--ink); }
+[data-theme="dark"] .faq-question:hover { color: var(--violet); }
+[data-theme="dark"] .faq-answer p { color: var(--ink-soft); }
+
+/* ---------- Progress bars ---------- */
+[data-theme="dark"] .progress-fill.progress-violet { background: var(--violet); }
+[data-theme="dark"] .progress-fill.progress-pink { background: var(--pink); }
+[data-theme="dark"] .progress-fill.progress-lime { background: var(--lime); }
+[data-theme="dark"] .progress-fill.progress-success { background: var(--success); }
+
+/* ---------- Alerts / Messages ---------- */
+[data-theme="dark"] .msg-them { background: var(--paper-2); border-color: var(--line); }
+[data-theme="dark"] .msg-you { background: var(--violet); color: #fff; }
+[data-theme="dark"] .msg-input-area { background: var(--paper-2); border-top-color: var(--line); }
+[data-theme="dark"] .msg-input-area input { background: var(--paper); border-color: var(--line); color: var(--ink); }
+
+/* ---------- Select dropdown ---------- */
+[data-theme="dark"] select { background: var(--paper-2); border-color: var(--line); color: var(--ink); }
+
+/* ---------- Reduced Motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .dark-toggle svg { transition-duration: 0.01ms; }
+}
