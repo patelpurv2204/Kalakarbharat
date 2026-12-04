@@ -1,57 +1,61 @@
 @extends('layouts.dashboard')
 @section('title', 'Post Kaam — KalakarBharat')
 @section('page-title', 'Post Kaam')
+
 @section('content')
-<div class="card" style="max-width:640px">
-    <div class="card-header"><h3 class="card-title">Create a new Kaam listing</h3></div>
-    <form method="POST" action="{{ route('brand.store') }}">
-        @csrf
-        <div style="margin-bottom:16px">
-            <label style="display:block;font-size:0.82rem;font-weight:600;margin-bottom:6px">Title</label>
-            <input type="text" name="title" required placeholder="e.g. Brand Identity for FinLeap"
-                style="width:100%;padding:12px 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper-2)">
+<div class="container-narrow">
+    <div class="page-head">
+        <div>
+            <h2>Post a new kaam</h2>
+            <p>Describe the work and creators will apply.</p>
         </div>
-        <div style="margin-bottom:16px">
-            <label style="display:block;font-size:0.82rem;font-weight:600;margin-bottom:6px">Description</label>
-            <textarea name="description" rows="4" required placeholder="Describe the work needed..."
-                style="width:100%;padding:12px 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper-2);font-family:inherit;resize:vertical"></textarea>
+    </div>
+
+    <div class="panel">
+        <div class="panel-body">
+            <form method="POST" action="{{ route('brand.store') }}" class="form">
+                @csrf
+                <div class="field">
+                    <label for="title">Title</label>
+                    <input type="text" id="title" name="title" value="{{ old('title') }}" required placeholder="e.g. Brand identity for FinLeap">
+                </div>
+                <div class="field">
+                    <label for="description">Description</label>
+                    <textarea id="description" name="description" rows="4" required placeholder="Describe the work needed…">{{ old('description') }}</textarea>
+                </div>
+                <div class="field-row">
+                    <div class="field">
+                        <label for="craft">Craft</label>
+                        <select id="craft" name="craft">
+                            @foreach(['illustration' => 'Illustration', 'animation' => 'Animation', 'uiux' => 'UI/UX', 'writing' => 'Writing', 'brand' => 'Brand Design', 'photo' => 'Photography'] as $val => $label)
+                                <option value="{{ $val }}" @selected(old('craft') === $val)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="budget">Budget (₹)</label>
+                        <input type="number" id="budget" name="budget" value="{{ old('budget') }}" required min="1000" placeholder="45000">
+                    </div>
+                </div>
+                <div class="field-row">
+                    <div class="field">
+                        <label for="deadline">Deadline</label>
+                        <input type="date" id="deadline" name="deadline" value="{{ old('deadline') }}" required>
+                    </div>
+                    <div class="field">
+                        <label for="tags">Tags</label>
+                        <input type="text" id="tags" name="tags" value="{{ old('tags') }}" placeholder="Logo, Brand Guidelines">
+                        <div class="hint">Separate with commas.</div>
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="deliverables">Deliverables</label>
+                    <textarea id="deliverables" name="deliverables" rows="3" placeholder="Logo (primary + variations)&#10;Color palette&#10;Brand guidelines PDF">{{ old('deliverables') }}</textarea>
+                    <div class="hint">One per line.</div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Post kaam</button>
+            </form>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
-            <div>
-                <label style="display:block;font-size:0.82rem;font-weight:600;margin-bottom:6px">Craft</label>
-                <select name="craft" style="width:100%;padding:12px 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper-2)">
-                    <option value="illustration">Illustration</option>
-                    <option value="animation">Animation</option>
-                    <option value="uiux">UI/UX</option>
-                    <option value="writing">Writing</option>
-                    <option value="brand">Brand Design</option>
-                    <option value="photo">Photography</option>
-                </select>
-            </div>
-            <div>
-                <label style="display:block;font-size:0.82rem;font-weight:600;margin-bottom:6px">Budget (₹)</label>
-                <input type="number" name="budget" required min="1000" placeholder="45000"
-                    style="width:100%;padding:12px 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper-2)">
-            </div>
-        </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px">
-            <div>
-                <label style="display:block;font-size:0.82rem;font-weight:600;margin-bottom:6px">Deadline</label>
-                <input type="date" name="deadline" required
-                    style="width:100%;padding:12px 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper-2)">
-            </div>
-            <div>
-                <label style="display:block;font-size:0.82rem;font-weight:600;margin-bottom:6px">Tags (comma separated)</label>
-                <input type="text" name="tags" placeholder="Logo, Brand Guidelines"
-                    style="width:100%;padding:12px 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper-2)">
-            </div>
-        </div>
-        <div style="margin-bottom:20px">
-            <label style="display:block;font-size:0.82rem;font-weight:600;margin-bottom:6px">Deliverables (one per line)</label>
-            <textarea name="deliverables" rows="3" placeholder="Logo (primary + variations)&#10;Color palette&#10;Brand guidelines PDF"
-                style="width:100%;padding:12px 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper-2);font-family:inherit;resize:vertical"></textarea>
-        </div>
-        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:14px">Post Kaam →</button>
-    </form>
+    </div>
 </div>
 @endsection

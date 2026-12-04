@@ -72,22 +72,27 @@ class SharedController extends Controller
         return view('pages.shared.payments', compact('payments', 'user', 'total', 'escrow', 'pending'));
     }
 
-    public function messages()
+    public function messages(Request $request)
     {
         $user = Auth::user();
         $conversations = Conversation::whereHas('participants', function ($q) use ($user) {
             $q->where('users.id', $user->id);
-        })->with(['participants', 'messages' => function ($q) {
-            $q->latest()->limit(1);
+        })->with(['participants', 'campaign', 'messages' => function ($q) {
+            $q->latest();
         }])->get();
 
-        $activeChat = $conversations->first();
+        // Open the conversation from ?chat=ID (only if the user is part of it), else the first one
+        $activeChat = $conversations->firstWhere('id', (int) $request->query('chat'))
+            ?? $conversations->first();
 
         return view('pages.shared.messages', compact('conversations', 'activeChat', 'user'));
     }
 
     public function sendMessage(Request $request, Conversation $conversation)
     {
+        abort_unless($conversation->participants()->where('users.id', Auth::id())->exists(), 403);
+        $request->validate(['body' => 'required|string|max:2000']);
+
         Message::create([
             'conversation_id' => $conversation->id,
             'sender_id' => Auth::id(),

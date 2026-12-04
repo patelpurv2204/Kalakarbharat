@@ -12,8 +12,26 @@
   --shadow-sm: 0 1px 3px rgba(21,12,43,0.08); --shadow-md: 0 4px 12px rgba(21,12,43,0.1); --shadow-lg: 0 12px 40px rgba(21,12,43,0.12);
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; }
-body { font-family: var(--font-body); background: var(--paper); color: var(--ink); line-height: 1.6; -webkit-font-smoothing: antialiased; }
+html { scroll-behavior: smooth; background: var(--paper); --photo-wash: rgba(246, 243, 255, 0.56); }
+/* body stays transparent so the fixed photo/animation layers (negative z-index) are visible */
+body { font-family: var(--font-body); background: transparent; color: var(--ink); line-height: 1.6; -webkit-font-smoothing: antialiased; }
+
+/* Site-wide background photo, on every page (landing, dashboard, auth, errors).
+   The paper-coloured wash keeps text readable over the photo. */
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: -4; pointer-events: none;
+  background-image: linear-gradient(var(--photo-wash), var(--photo-wash)), url('../assets/images/backgrounds/desk-bg.jpg');
+  background-size: cover, cover;
+  background-position: center, center;
+  background-repeat: no-repeat, no-repeat;
+  filter: saturate(1.1) blur(3px);
+  transform: scale(1.05); /* hide the soft edges blur leaves behind */
+}
+[data-theme="dark"] { --photo-wash: rgba(13, 6, 24, 0.5); }
+[data-theme="dark"] body::before {
+  background-image: linear-gradient(var(--photo-wash), var(--photo-wash)), url('../assets/images/backgrounds/hero-bg.jpg');
+}
 a { color: inherit; text-decoration: none; }
 ul { list-style: none; }
 img { max-width: 100%; display: block; }
@@ -76,6 +94,120 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--v
 /* Tags */
 .tag { display: inline-flex; align-items: center; gap: 4px; padding: 5px 12px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; background: var(--paper); border: 1.5px solid var(--line); }
 .tag-active { background: var(--violet); color: #fff; border-color: var(--violet); }
+
+/* Profile Image */
+.profile-img {
+  width: 88px;
+  height: 88px;
+  border-radius: 18px;
+  object-fit: cover;
+  border: 3px solid var(--paper-2);
+  box-shadow: 0 4px 14px rgba(0,0,0,0.12), 0 0 0 1px var(--line);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.profile-img:hover {
+  transform: scale(1.03);
+  box-shadow: 0 6px 20px rgba(0,0,0,0.16), 0 0 0 1px var(--violet);
+}
+.profile-img-lg {
+  width: 120px;
+  height: 120px;
+  border-radius: 22px;
+  object-fit: cover;
+  border: 3px solid var(--paper-2);
+  box-shadow: 0 6px 24px rgba(0,0,0,0.15), 0 0 0 1px var(--line);
+}
+
+/* Contact Methods */
+.contact-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--paper-2);
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--line);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.contact-item:hover {
+  border-color: var(--violet);
+  box-shadow: var(--shadow-sm);
+}
+.contact-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: var(--paper);
+  color: var(--violet);
+}
+.contact-label {
+  font-size: 0.72rem;
+  color: var(--ink-soft);
+  margin-bottom: 2px;
+}
+.contact-value {
+  font-weight: 600;
+  font-size: 0.88rem;
+  color: var(--ink);
+}
+
+/* Skills / Craft Pills */
+.skill-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: var(--paper);
+  border: 1.5px solid var(--line);
+  color: var(--ink);
+  transition: all 0.2s;
+}
+.skill-pill:hover {
+  border-color: var(--violet);
+  background: rgba(108,60,233,0.06);
+  color: var(--violet);
+}
+.skill-pill .craft-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--violet);
+}
+
+/* Work Samples Grid */
+.work-samples {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px;
+}
+.work-sample {
+  aspect-ratio: 4/3;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+  border: 1.5px solid var(--line);
+  transition: transform 0.2s, border-color 0.2s;
+  background: var(--paper);
+}
+.work-sample:hover {
+  transform: scale(1.03);
+  border-color: var(--violet);
+}
+.work-sample-placeholder {
+  aspect-ratio: 4/3;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, var(--paper), var(--paper-2));
+  border: 1.5px dashed var(--line);
+  display: grid;
+  place-items: center;
+  color: var(--ink-soft);
+  font-size: 0.72rem;
+}
 
 /* Tables */
 .table-wrap { overflow-x: auto; }
@@ -143,7 +275,7 @@ tr:hover td { background: rgba(108,60,233,0.03); }
 .topbar-avatar { width: 34px; height: 34px; border-radius: 10px; cursor: pointer; }
 .notification-btn { position: relative; }
 .notification-dot { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; background: var(--pink); border-radius: 50%; border: 2px solid var(--paper); }
-.main-content { padding: 24px; overflow-y: auto; background: var(--paper); }
+.main-content { padding: 24px; overflow-y: auto; background: transparent; }
 .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
 .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
 .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
@@ -400,6 +532,9 @@ tr:hover td { background: rgba(108,60,233,0.03); }
 .footer-col a { display: block; font-size: 0.85rem; color: rgba(255,255,255,0.6); padding: 4px 0; transition: color 0.2s; }
 .footer-col a:hover { color: var(--lime); }
 .footer-bottom { text-align: center; padding-top: 24px; border-top: 1px solid rgba(255,255,255,0.1); font-size: 0.78rem; color: rgba(255,255,255,0.4); max-width: var(--wrap); margin: 0 auto; }
+.footer-credit { margin: 6px 0 0; }
+.footer-credit a { color: inherit; text-decoration: underline; }
+.footer-credit a:hover { color: rgba(255,255,255,0.8); }
 .icon-moon, .icon-sun { width: 18px; height: 18px; }
 .dark-toggle { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; cursor: pointer; }
 [data-theme="light"] .icon-sun { display: none; }
@@ -575,3 +710,73 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
 }
 .creator-card:hover::before { opacity: 1; }
 @keyframes creator-ring-spin { to { --creator-ring-angle: 360deg; } }
+
+/* ==========================================================
+   VIRAL SCROLL FX — progress beam · blur-in
+   marquee boost · word-by-word hero reveal
+   ========================================================== */
+
+/* -- 1 · Scroll progress beam (top of viewport) -- */
+.viral-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  width: 100%;
+  z-index: 600;
+  pointer-events: none;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, var(--violet), var(--pink), var(--lime));
+  box-shadow: 0 0 14px rgba(108,60,233,0.55);
+}
+
+/* -- 2 · Blur-in reveal (upgraded variant of .reveal) -- */
+.reveal-blur {
+  opacity: 0;
+  filter: blur(14px);
+  transform: translateY(26px);
+  transition:
+    opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.reveal-blur.is-visible {
+  opacity: 1;
+  filter: blur(0);
+  transform: translateY(0);
+}
+
+/* -- 4 · Word-by-word hero title reveal -- */
+.viral-word-reveal .wword {
+  display: inline-block;
+  white-space: nowrap;
+}
+.viral-word-reveal .wword > span {
+  display: inline-block;
+  white-space: pre;
+}
+.viral-word-reveal .wword {
+  opacity: 0;
+  transform: translateY(0.55em) rotate(2.2deg);
+  transition:
+    opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.viral-word-reveal.is-in .wword {
+  opacity: 1;
+  transform: translateY(0) rotate(0deg);
+}
+/* per-word stagger comes from JS (transition-delay inline) */
+
+/* -- 5 · Marquee scroll boost -- */
+.marquee-track {
+  will-change: transform;
+}
+
+/* -- 6 · Reduced motion — disable every effect here -- */
+@media (prefers-reduced-motion: reduce) {
+  .viral-progress { display: none; }
+  .reveal-blur { opacity: 1; filter: none; transform: none; transition: none; }
+  .viral-word-reveal .wword { opacity: 1; transform: none; transition: none; }
+}

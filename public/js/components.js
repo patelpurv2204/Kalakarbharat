@@ -20,12 +20,8 @@
     return target === page ? ' is-active' : '';
   };
 
-  /* ---------- dark mode (before anything renders) ---------- */
-  const html = document.documentElement;
-  const saved = localStorage.getItem('kb-theme');
-  if (saved) html.setAttribute('data-theme', saved);
-  else if (window.matchMedia('(prefers-color-scheme: dark)').matches)
-    html.setAttribute('data-theme', 'dark');
+  /* Theme initialisation and toggling live in views/partials/theme.blade.php,
+     the single source of truth for every layout. */
 
   /* ---------- header ---------- */
   const headerHTML = `
@@ -107,16 +103,6 @@
 
   /* ---------- post-inject wiring ---------- */
 
-  // Dark mode toggle
-  const toggle = document.getElementById('darkToggle');
-  if (toggle) {
-    toggle.addEventListener('click', () => {
-      const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-      html.setAttribute('data-theme', next);
-      localStorage.setItem('kb-theme', next);
-    });
-  }
-
   // Loading screen dismiss
   setTimeout(() => {
     const ls = document.getElementById('loadingScreen');
@@ -149,21 +135,6 @@
   // Footer year
   const yearEl = document.getElementById('year');
   if (yearEl) yearEl.textContent = new Date().getFullYear();
-
-  // Auth-aware header actions
-  const actionsEl = document.getElementById('headerActions');
-  if (actionsEl) {
-    try {
-      const user = JSON.parse(localStorage.getItem('kalakar_user'));
-      if (user) {
-        const route =
-          user.role === 'brand' ? '/brand/dashboard' :
-          user.role === 'admin' ? '/admin/dashboard' :
-          '/creator/dashboard';
-        actionsEl.innerHTML = '<a class="btn btn-ghost" href="' + route + '">My Dashboard</a>';
-      }
-    } catch {}
-  }
 
   // Scroll reveal observer
   if ('IntersectionObserver' in window) {

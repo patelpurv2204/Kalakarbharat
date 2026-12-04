@@ -1,50 +1,68 @@
 @extends('layouts.dashboard')
-@section('title', 'Campaigns — KalakarBharat')
-@section('page-title', $user->isBrand() ? 'My Campaigns' : ($user->isAdmin() ? 'All Campaigns' : 'Browse Kaam'))
+@php $heading = $user->isBrand() ? 'My Campaigns' : ($user->isAdmin() ? 'All Campaigns' : 'Browse Kaam'); @endphp
+@section('title', $heading . ' — KalakarBharat')
+@section('page-title', $heading)
+
 @section('content')
-<div style="display:flex;gap:10px;margin-bottom:24px;flex-wrap:wrap">
-    <div class="tabs">
-        <button class="tab active">All</button>
-        <button class="tab">Brand</button>
-        <button class="tab">Animation</button>
-        <button class="tab">Design</button>
-        <button class="tab">Writing</button>
+@php
+    $crafts = $campaigns->pluck('craft')->filter()->unique()->sort()->values();
+    $craftLabels = ['uiux' => 'UI/UX', 'brand' => 'Brand Design', 'photo' => 'Photography'];
+    $action = $user->isCreator() ? 'View & apply' : ($user->isBrand() ? 'Manage' : 'Review');
+@endphp
+
+<div class="page-head">
+    <div>
+        <h2>{{ $heading }}</h2>
+        <p>{{ $user->isCreator() ? 'Open kaam from startups looking for creators.' : $campaigns->count() . ' ' . Str::plural('campaign', $campaigns->count()) }}</p>
     </div>
+    @if($user->isBrand())
+        <a href="{{ route('brand.post') }}" class="btn btn-primary">+ Post kaam</a>
+    @endif
 </div>
 
-<div class="grid-2 stagger">
-    @forelse($campaigns as $c)
-    <div class="card" style="cursor:pointer" onclick="location.href='{{ route('campaigns.show', $c) }}'">
-        <div class="card-header">
-            <span class="badge badge-{{ $c->craft === 'brand' ? 'violet' : ($c->craft === 'animation' ? 'pink' : 'lime') }}">{{ strtoupper($c->craft) }}</span>
-            <span class="badge badge-success">{{ $c->status }}</span>
-        </div>
-        <h3 style="font-family:var(--font-display);font-weight:700;font-size:1.05rem;margin-bottom:6px">{{ $c->title }}</h3>
-        <p style="font-size:0.85rem;color:var(--ink-soft);margin-bottom:14px">{{ Str::limit($c->description, 100) }}</p>
-        @if($c->tags)
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
-            @foreach($c->tags as $tag)
-                <span class="tag">{{ $tag }}</span>
-            @endforeach
-        </div>
-        @endif
-        <div style="display:flex;justify-content:space-between;align-items:center;padding-top:14px;border-top:1px solid var(--line)">
-            <div><p style="font-family:var(--font-display);font-weight:800;font-size:1.1rem;color:var(--violet)">₹{{ number_format($c->budget / 1000) }}k</p><p style="font-size:0.72rem;color:var(--ink-soft)">Budget</p></div>
-            <div><p style="font-size:0.85rem;font-weight:600">{{ $c->applicants_count }} applicants</p><p style="font-size:0.72rem;color:var(--ink-soft)">Due {{ $c->deadline->format('m/d') }}</p></div>
-            @if($user->isCreator())
-                <button class="btn btn-primary btn-sm">Apply →</button>
-            @elseif($user->isBrand())
-                <button class="btn btn-ghost btn-sm">Manage</button>
-            @else
-                <button class="btn btn-ghost btn-sm">Review</button>
-            @endif
+@if($crafts->count() > 1)
+    <div class="filters">
+        <button class="filter active" data-filter="all">All</button>
+        @foreach($crafts as $craft)
+            <button class="filter" data-filter="{{ $craft }}">{{ $craftLabels[$craft] ?? ucfirst($craft) }}</button>
+        @endforeach
+    </div>
+@endif
+
+@if($campaigns->isEmpty())
+    <div class="panel">
+        <div class="empty">
+            <h3>No campaigns found</h3>
+            <p>{{ $user->isBrand() ? 'Post your first kaam to get started.' : 'Check back later for new kaam.' }}</p>
         </div>
     </div>
-    @empty
-    <div class="empty-state" style="grid-column:1/-1">
-        <h3>No campaigns found</h3>
-        <p style="color:var(--ink-soft);margin-top:8px">Check back later or adjust your filters.</p>
+@else
+    <div class="grid grid-2">
+        @foreach($campaigns as $c)
+            <a href="{{ route('campaigns.show', $c) }}" class="card" data-craft="{{ $c->craft }}">
+                <div class="card-top">
+                    <span class="badge badge-accent">{{ $craftLabels[$c->craft] ?? ucfirst($c->craft) }}</span>
+                    <x-status :value="$c->status" />
+                </div>
+                <h3>{{ $c->title }}</h3>
+                <p class="card-desc">{{ Str::limit($c->description, 110) }}</p>
+                @if($c->tags)
+                    <div class="tags">
+                        @foreach($c->tags as $tag)<span class="tag">{{ $tag }}</span>@endforeach
+                    </div>
+                @endif
+                <div class="card-meta">
+                    <div>
+                        <div class="price">₹{{ number_format($c->budget) }}</div>
+                        <div class="muted small">{{ $c->applicants_count }} applicants · Due {{ $c->deadline->format('M d') }}</div>
+                    </div>
+                    <span class="btn btn-outline btn-sm">{{ $action }}</span>
+                </div>
+            </a>
+        @endforeach
     </div>
-    @endforelse
-</div>
+    <div class="panel" id="filterEmpty" hidden>
+        <div class="empty"><h3>Nothing in this craft right now</h3><p>Try another filter.</p></div>
+    </div>
+@endif
 @endsection

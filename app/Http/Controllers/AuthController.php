@@ -6,6 +6,8 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
@@ -25,6 +27,14 @@ class AuthController extends Controller
         ]);
 
         if (Auth::attempt($credentials)) {
+            if (! Auth::user()->is_active) {
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
+                return back()->withErrors(['email' => 'Your account has been suspended. Please contact support.']);
+            }
+
             $request->session()->regenerate();
             return $this->redirectByRole(Auth::user());
         }
@@ -45,17 +55,41 @@ class AuthController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users',
+            'phone' => ['required', 'string', 'regex:/^[6-9][0-9]{9}$/'],
             'password' => 'required|confirmed|min:8',
             'role' => 'required|in:creator,brand',
+            'craft' => 'nullable|string|max:255',
+            'pincode' => 'required|string|digits:6',
         ]);
 
-        $user = User::create([
+        // Validate avatar only if a file was actually uploaded
+        if ($request->hasFile('avatar')) {
+            $request->validate([
+                'avatar' => 'image|mimes:jpeg,png,jpg,gif,webp|max:2048',
+            ]);
+        }
+
+        $data = [
             'name' => $request->name,
             'email' => $request->email,
+            'phone' => $request->phone,
             'password' => Hash::make($request->password),
             'role' => $request->role,
-            'craft' => $request->craft,
-        ]);
+            'craft' => $request->craft ?? null,
+            'pincode' => $request->pincode,
+        ];
+
+        // Handle avatar upload on registration
+        if ($request->hasFile('avatar')) {
+            $data['avatar'] = $request->file('avatar')->store('avatars', 'public');
+        }
+
+        $user = User::create($data);
+
+        // Creators without an uploaded photo get an original illustrated avatar.
+        if ($user->role === 'creator' && ! $user->avatar) {
+            $user->update(['avatar' => \App\Support\AvatarArt::generateFor($user)]);
+        }
 
         Auth::login($user);
         return $this->redirectByRole($user);
@@ -66,24 +100,6 @@ class AuthController extends Controller
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
-        return redirect('/');
-    }
-
-    public function demoLogin(Request $request)
-    {
-        $role = $request->input('role', 'creator');
-        $email = match ($role) {
-            'brand' => 'finleap@example.com',
-            'creator' => 'ritu@example.com',
-            default => 'ritu@example.com',
-        };
-
-        $user = User::where('email', $email)->first();
-        if ($user) {
-            Auth::login($user);
-            return $this->redirectByRole($user);
-        }
-
         return redirect('/');
     }
 

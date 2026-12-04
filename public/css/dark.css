@@ -22,7 +22,12 @@
 }
 
 /* ---------- Token Overrides ---------- */
-[data-theme="dark"] {
+[data-theme="dark"] html, [data-theme="dark"] {
+  color-scheme: dark;
+  -webkit-color-scheme: dark;
+}
+
+[data-theme="dark"] { 
   --ink: #F6F3FF;
   --ink-soft: #B0A8C4;
   --paper: #0D0618;
@@ -32,7 +37,7 @@
 
 /* ---------- Body & Base ---------- */
 [data-theme="dark"] body {
-  background: var(--paper);
+  background: transparent;
   color: var(--ink);
 }
 [data-theme="dark"] a { color: inherit; }
@@ -154,6 +159,12 @@
 /* ---------- Scroll to Top ---------- */
 [data-theme="dark"] .scroll-top { box-shadow: 0 4px 20px rgba(108,60,233,0.3); }
 
+/* ---------- Selection ---------- */
+[data-theme="dark"] ::selection {
+  background: rgba(108,60,233,0.45);
+  color: #F6F3FF;
+}
+
 /* ---------- Badges ---------- */
 [data-theme="dark"] .badge-violet { background: rgba(108,60,233,0.2); color: #b39cff; }
 [data-theme="dark"] .badge-pink { background: rgba(255,77,148,0.2); color: #ff7ab5; }
@@ -215,7 +226,7 @@
 /* ---------- Sidebar (Dashboard pages) ---------- */
 [data-theme="dark"] .topbar { background: rgba(13,6,24,0.88); border-bottom-color: var(--line); }
 [data-theme="dark"] .topbar-title { color: var(--ink); }
-[data-theme="dark"] .main-content { background: var(--paper); }
+[data-theme="dark"] .main-content { background: transparent; }
 
 /* ---------- Search Box ---------- */
 [data-theme="dark"] .search-box svg { color: var(--ink-soft); }
@@ -223,6 +234,27 @@
 /* ==========================================================
    PAGE-SPECIFIC OVERRIDES
    ========================================================== */
+
+/* ============================================================
+   NATIVE SCROLLBARS & CONTROLS (dark)
+   ============================================================ */
+[data-theme="dark"] {
+  scrollbar-color: rgba(255,255,255,0.18) transparent;
+}
+[data-theme="dark"] ::-webkit-scrollbar { width: 8px; height: 8px; }
+[data-theme="dark"] ::-webkit-scrollbar-track { background: transparent; }
+[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,0.18);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(255,255,255,0.32);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+[data-theme="dark"] ::-webkit-scrollbar-corner { background: transparent; }
 
 /* ---------- Crafts Page ---------- */
 [data-theme="dark"] .craft-chip { background: var(--paper-2); border-color: rgba(255,255,255,0.15); color: var(--ink); }
@@ -270,6 +302,59 @@
 
 /* ---------- Select dropdown ---------- */
 [data-theme="dark"] select { background: var(--paper-2); border-color: var(--line); color: var(--ink); }
+
+/* ---------- Profile Image (dark) ---------- */
+[data-theme="dark"] .profile-img {
+  border-color: var(--paper);
+  box-shadow: 0 4px 14px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.08);
+}
+[data-theme="dark"] .profile-img:hover {
+  box-shadow: 0 6px 20px rgba(0,0,0,0.5), 0 0 0 1px var(--violet);
+}
+[data-theme="dark"] .profile-img-lg {
+  border-color: var(--paper);
+  box-shadow: 0 6px 24px rgba(0,0,0,0.45), 0 0 0 1px rgba(255,255,255,0.08);
+}
+
+/* ---------- Contact Methods (dark) ---------- */
+[data-theme="dark"] .contact-item {
+  background: var(--paper-2);
+  border-color: var(--line);
+}
+[data-theme="dark"] .contact-item:hover {
+  border-color: var(--violet);
+}
+[data-theme="dark"] .contact-icon {
+  background: var(--paper);
+  color: var(--violet);
+}
+[data-theme="dark"] .contact-value { color: var(--ink); }
+
+/* ---------- Skills (dark) ---------- */
+[data-theme="dark"] .skill-pill {
+  background: var(--paper);
+  border-color: var(--line);
+  color: var(--ink);
+}
+[data-theme="dark"] .skill-pill:hover {
+  border-color: var(--violet);
+  background: rgba(108,60,233,0.15);
+  color: var(--violet);
+}
+
+/* ---------- Work Samples (dark) ---------- */
+[data-theme="dark"] .work-sample {
+  border-color: var(--line);
+  background: var(--paper-2);
+}
+[data-theme="dark"] .work-sample:hover {
+  border-color: var(--violet);
+}
+[data-theme="dark"] .work-sample-placeholder {
+  background: linear-gradient(135deg, var(--paper-2), var(--paper));
+  border-color: var(--line);
+  color: var(--ink-soft);
+}
 
 /* ---------- Reduced Motion ---------- */
 @media (prefers-reduced-motion: reduce) {

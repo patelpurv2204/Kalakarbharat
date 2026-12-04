@@ -1,16 +1,24 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="{{ session('theme', 'light') }}">
+@php
+    $theme = in_array(request()->cookie('kb-theme'), ['dark', 'light'], true)
+        ? request()->cookie('kb-theme')
+        : 'light';
+@endphp
+<html lang="en" data-theme="{{ $theme }}">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+@include('partials.theme')
 <title>@yield('title', 'KalakarBharat — Get Discovered. Get Paid. Get Kaam.')</title>
 <meta name="description" content="@yield('description', 'KalakarBharat connects India'.'s next-gen creators directly with startups.')">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ asset('css/style.css') }}">
-<link rel="stylesheet" href="{{ asset('css/mobile.css') }}">
-<link rel="stylesheet" href="{{ asset('css/dark.css') }}">
+<link rel="stylesheet" href="{{ asset('css/style.css') }}?v={{ filemtime(public_path('css/style.css')) }}">
+<link rel="stylesheet" href="{{ asset('css/mobile.css') }}?v={{ filemtime(public_path('css/mobile.css')) }}">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect rx='20' width='100' height='100' fill='%236C3CE9'/><text x='50' y='68' text-anchor='middle' font-size='55' font-family='sans-serif' font-weight='800' fill='white'>K</text></svg>">
 @yield('head')
+@stack('head')
+{{-- Dark theme loads last so page-specific styles cannot override its tokens. --}}
+<link rel="stylesheet" href="{{ asset('css/dark.css') }}?v={{ filemtime(public_path('css/dark.css')) }}">
 </head>
 <body>
 <header class="site-header" id="top">
@@ -57,9 +65,10 @@
       <a href="{{ route('stories') }}">Stories</a>
     </div>
     <div class="footer-col">
-      <h4>For Creators</h4>
-      <a href="{{ route('register') }}">Join as Creator</a>
-      <a href="{{ route('how-it-works') }}">How it works</a>
+      <h4>Company</h4>
+      <a href="{{ route('about') }}">About</a>
+      <a href="{{ route('terms') }}">Terms of Service</a>
+      <a href="{{ route('privacy') }}">Privacy Policy</a>
     </div>
     <div class="footer-col">
       <h4>For Startups</h4>
@@ -69,6 +78,7 @@
   </div>
   <div class="footer-bottom">
     <p>&copy; {{ date('Y') }} KalakarBharat. Built for India's creator economy.</p>
+    <p class="footer-credit"><a href="{{ route('credits') }}">Photo credits</a></p>
   </div>
 </footer>
 
@@ -76,23 +86,9 @@
 
 <script>
 (function() {
-  // Theme
-  const saved = localStorage.getItem('kb-theme');
-  if (saved) document.documentElement.setAttribute('data-theme', saved);
-  else if (window.matchMedia('(prefers-color-scheme: dark)').matches)
-    document.documentElement.setAttribute('data-theme', 'dark');
-
   // Nav toggle
   document.getElementById('navToggle')?.addEventListener('click', () => {
     document.querySelector('.site-header').classList.toggle('is-open');
-  });
-
-  // Dark toggle
-  document.getElementById('darkToggle')?.addEventListener('click', () => {
-    const html = document.documentElement;
-    const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-    html.setAttribute('data-theme', next);
-    localStorage.setItem('kb-theme', next);
   });
 
   // Scroll to top
@@ -111,5 +107,7 @@
 })();
 </script>
 @yield('scripts')
+@stack('scripts')
+<script src="{{ asset('js/viral-scroll.js') }}"></script>
 </body>
 </html>

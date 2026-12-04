@@ -1,37 +1,45 @@
 @extends('layouts.dashboard')
 @section('title', 'Manage Users — KalakarBharat')
 @section('page-title', 'Manage Users')
-@section('content')
-@if(session('success'))
-    <div style="padding:12px 16px;border-radius:12px;background:rgba(34,197,94,0.08);color:var(--success);font-size:0.85rem;margin-bottom:20px">{{ session('success') }}</div>
-@endif
 
-<div class="card">
+@section('content')
+<div class="page-head">
+    <div>
+        <h2>Manage users</h2>
+        <p>{{ $users->total() }} {{ Str::plural('user', $users->total()) }} on the platform.</p>
+    </div>
+</div>
+
+<div class="panel">
     <div class="table-wrap">
         <table>
-            <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Craft</th><th>Level</th><th>Status</th><th>Action</th></tr></thead>
+            <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Craft</th><th>Level</th><th>Status</th><th></th></tr></thead>
             <tbody>
             @foreach($users as $u)
-            <tr>
-                <td><strong>{{ $u->name }}</strong></td>
-                <td style="font-size:0.82rem">{{ $u->email }}</td>
-                <td><span class="badge badge-{{ $u->role === 'admin' ? 'danger' : ($u->role === 'brand' ? 'pink' : 'violet') }}">{{ $u->role }}</span></td>
-                <td>{{ $u->craft ?? '—' }}</td>
-                <td>{{ $u->level }}</td>
-                <td><span class="badge badge-{{ $u->is_active ? 'success' : 'danger' }}">{{ $u->is_active ? 'Active' : 'Suspended' }}</span></td>
-                <td>
-                    <form method="POST" action="{{ route('admin.users.toggle', $u) }}" style="display:inline">
-                        @csrf
-                        <button type="submit" class="btn {{ $u->is_active ? 'btn-ghost' : 'btn-primary' }} btn-sm" style="color:{{ $u->is_active ? 'var(--danger)' : 'var(--success)' }}">
-                            {{ $u->is_active ? 'Suspend' : 'Activate' }}
-                        </button>
-                    </form>
-                </td>
-            </tr>
+                <tr>
+                    <td><strong>{{ $u->name }}</strong></td>
+                    <td class="muted">{{ $u->email }}</td>
+                    <td><x-status :value="$u->role" /></td>
+                    <td>{{ $u->craft ? ucfirst($u->craft) : '—' }}</td>
+                    <td>{{ $u->level }}</td>
+                    <td><x-status :value="$u->is_active ? 'active' : 'suspended'" /></td>
+                    <td class="num">
+                        @unless($u->id === auth()->id())
+                            <form method="POST" action="{{ route('admin.users.toggle', $u) }}" onsubmit="return confirm('{{ $u->is_active ? 'Suspend' : 'Activate' }} {{ addslashes($u->name) }}?')">
+                                @csrf
+                                <button type="submit" class="btn btn-outline btn-sm {{ $u->is_active ? 'btn-danger-text' : 'btn-success-text' }}">
+                                    {{ $u->is_active ? 'Suspend' : 'Activate' }}
+                                </button>
+                            </form>
+                        @endunless
+                    </td>
+                </tr>
             @endforeach
             </tbody>
         </table>
     </div>
-    {{ $users->links() }}
+    @if($users->hasPages())
+        <div class="panel-footer">{{ $users->links('pagination::default') }}</div>
+    @endif
 </div>
 @endsection

@@ -1,67 +1,74 @@
 @extends('layouts.dashboard')
 @section('title', $campaign->title . ' — KalakarBharat')
 @section('page-title', 'Campaign Details')
+
 @section('content')
-<div style="margin-bottom:24px"><a href="{{ route('campaigns.index') }}" style="font-size:0.82rem;color:var(--violet);font-weight:600;text-decoration:none">← Back to Campaigns</a></div>
+<a href="{{ $user->isBrand() ? route('brand.campaigns') : route('campaigns.index') }}" class="back-link">← Back to campaigns</a>
 
-@if(session('success'))
-    <div style="padding:12px 16px;border-radius:12px;background:rgba(34,197,94,0.08);color:var(--success);font-size:0.85rem;margin-bottom:20px">{{ session('success') }}</div>
-@endif
-
-<div class="grid-2" style="grid-template-columns:2fr 1fr;gap:24px">
-    <div>
-        <div class="card" style="margin-bottom:20px">
-            <div style="display:flex;gap:10px;margin-bottom:16px">
-                <span class="badge badge-{{ $campaign->craft === 'brand' ? 'violet' : ($campaign->craft === 'animation' ? 'pink' : 'lime') }}">{{ strtoupper($campaign->craft) }}</span>
-                <span class="badge badge-{{ $campaign->status === 'open' ? 'success' : 'violet' }}">{{ $campaign->status }}</span>
+<div class="layout-side">
+    <div class="panel">
+        <div class="panel-body">
+            <div class="tags" style="margin-bottom:12px">
+                <span class="badge badge-accent">{{ ucfirst($campaign->craft) }}</span>
+                <x-status :value="$campaign->status" />
             </div>
-            <h2 style="font-family:var(--font-display);font-weight:800;font-size:1.5rem;margin-bottom:12px">{{ $campaign->title }}</h2>
-            <p style="color:var(--ink-soft);margin-bottom:20px;line-height:1.7">{{ $campaign->description }}</p>
+            <h2 style="font-size:1.4rem;margin-bottom:8px">{{ $campaign->title }}</h2>
+            <p class="muted" style="white-space:pre-line">{{ $campaign->description }}</p>
+
             @if($campaign->deliverables)
-            <h4 style="font-family:var(--font-display);font-weight:700;margin-bottom:12px">Deliverables</h4>
-            <ul style="list-style:none;margin-bottom:20px">
-                @foreach($campaign->deliverables as $d)
-                    <li style="padding:8px 0;border-bottom:1px solid var(--line);font-size:0.9rem">✅ {{ $d }}</li>
-                @endforeach
-            </ul>
+                <h4 class="section-label">Deliverables</h4>
+                <ul class="bullets">
+                    @foreach($campaign->deliverables as $d)<li>{{ $d }}</li>@endforeach
+                </ul>
             @endif
+
             @if($campaign->tags)
-            <h4 style="font-family:var(--font-display);font-weight:700;margin-bottom:12px">Skills Required</h4>
-            <div style="display:flex;gap:8px;flex-wrap:wrap">
-                @foreach($campaign->tags as $t)
-                    <span class="tag tag-active">{{ $t }}</span>
-                @endforeach
-            </div>
+                <h4 class="section-label">Skills required</h4>
+                <div class="tags">
+                    @foreach($campaign->tags as $t)<span class="tag">{{ $t }}</span>@endforeach
+                </div>
             @endif
         </div>
     </div>
+
     <div>
-        <div class="card" style="margin-bottom:20px">
-            <div style="text-align:center;margin-bottom:20px">
-                <p style="font-family:var(--font-display);font-weight:800;font-size:2rem;color:var(--violet)">₹{{ number_format($campaign->budget) }}</p>
-                <p style="font-size:0.82rem;color:var(--ink-soft)">Project Budget</p>
+        <div class="panel">
+            <div class="panel-body">
+                <div class="stat-label">Project budget</div>
+                <div class="stat-value" style="margin-bottom:16px">₹{{ number_format($campaign->budget) }}</div>
+                <dl class="details">
+                    <div><dt>Deadline</dt><dd>{{ $campaign->deadline->format('M d, Y') }}</dd></div>
+                    <div><dt>Applicants</dt><dd>{{ $campaign->applicants_count }}</dd></div>
+                    <div><dt>Status</dt><dd style="text-transform:capitalize">{{ str_replace('-', ' ', $campaign->status) }}</dd></div>
+                    <div><dt>Payment</dt><dd>Escrow protected</dd></div>
+                </dl>
             </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px">
-                <div><p style="font-size:0.72rem;color:var(--ink-soft)">Deadline</p><p style="font-weight:600;font-size:0.9rem">{{ $campaign->deadline->format('Y-m-d') }}</p></div>
-                <div><p style="font-size:0.72rem;color:var(--ink-soft)">Applicants</p><p style="font-weight:600;font-size:0.9rem">{{ $campaign->applicants_count }}</p></div>
-                <div><p style="font-size:0.72rem;color:var(--ink-soft)">Status</p><p style="font-weight:600;font-size:0.9rem;color:var(--success)">{{ $campaign->status }}</p></div>
-                <div><p style="font-size:0.72rem;color:var(--ink-soft)">Escrow</p><p style="font-weight:600;font-size:0.9rem;color:var(--success)">Protected</p></div>
-            </div>
-            @if($user->isCreator() && !$hasApplied)
-                <form method="POST" action="{{ route('campaigns.apply', $campaign) }}">
-                    @csrf
-                    <input type="number" name="proposed_budget" placeholder="Proposed budget (₹)" style="width:100%;padding:10px 14px;border-radius:12px;border:1.5px solid var(--line);margin-bottom:10px;background:var(--paper-2)">
-                    <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center">Apply for this Kaam</button>
-                </form>
-            @elseif($user->isCreator() && $hasApplied)
-                <div class="badge badge-success" style="width:100%;justify-content:center;padding:12px">✓ Already Applied</div>
+            @if($user->isCreator())
+                <div class="panel-footer">
+                    @if($hasApplied)
+                        <div class="badge badge-green" style="display:flex;justify-content:center;padding:10px">✓ You've applied</div>
+                    @else
+                        <form method="POST" action="{{ route('campaigns.apply', $campaign) }}" class="form" style="gap:10px;padding:8px 0">
+                            @csrf
+                            <div class="field">
+                                <label for="proposed_budget">Your proposed budget (₹)</label>
+                                <input type="number" id="proposed_budget" name="proposed_budget" placeholder="{{ (int) $campaign->budget }}">
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-block">Apply for this kaam</button>
+                        </form>
+                    @endif
+                </div>
             @endif
         </div>
-        <div class="card">
-            <h4 style="font-family:var(--font-display);font-weight:700;margin-bottom:12px">About the Startup</h4>
-            <div style="display:flex;align-items:center;gap:10px">
-                <div class="avatar avatar-placeholder" style="width:40px;height:40px;border-radius:10px;font-size:0.8rem">{{ substr($campaign->brand->name ?? 'S', 0, 2) }}</div>
-                <div><p style="font-weight:600">{{ $campaign->brand->name ?? 'Startup' }}</p><p style="font-size:0.72rem;color:var(--ink-soft)">Startup</p></div>
+
+        <div class="panel">
+            <div class="panel-head"><h3>About the startup</h3></div>
+            <div class="list-row">
+                <x-avatar :user="$campaign->brand" size="md" />
+                <div class="list-main">
+                    <div class="list-title">{{ $campaign->brand->name ?? 'Startup' }}</div>
+                    <div class="list-sub">Startup</div>
+                </div>
             </div>
         </div>
     </div>

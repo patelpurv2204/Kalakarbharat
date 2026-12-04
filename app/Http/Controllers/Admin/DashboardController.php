@@ -45,10 +45,13 @@ class DashboardController extends Controller
             'total_payouts' => Payment::where('status', 'released')->sum('net'),
         ];
 
-        $monthlyRevenue = Payment::selectRaw('MONTH(created_at) as month, SUM(fee) as total')
-            ->groupBy('month')
-            ->orderBy('month')
-            ->get();
+        // Grouped in PHP so it works on both SQLite and MySQL
+        $monthlyRevenue = Payment::whereNotNull('created_at')
+            ->get(['fee', 'created_at'])
+            ->groupBy(fn ($p) => $p->created_at->month)
+            ->map(fn ($rows, $month) => (object) ['month' => $month, 'total' => $rows->sum('fee')])
+            ->sortKeys()
+            ->values();
 
         return view('pages.admin.reports', compact('stats', 'monthlyRevenue'));
     }

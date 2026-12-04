@@ -5,11 +5,17 @@ namespace App\Http\Controllers\Creator;
 use App\Http\Controllers\Controller;
 use App\Models\Application;
 use App\Models\Campaign;
+use App\Models\Category;
 use App\Models\Milestone;
+use App\Models\Notification;
 use App\Models\Payment;
+use App\Models\PayoutRequest;
+use App\Models\Review;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class DashboardController extends Controller
 {
@@ -17,9 +23,11 @@ class DashboardController extends Controller
     {
         $user = Auth::user();
 
+        Campaign::releaseExpiredClaims();
+
         $stats = [
             'total_kaam' => $user->kaam_count,
-            'total_earnings' => Payment::where('creator_id', $user->id)->sum('net'),
+            'total_earnings' => Payment::where('creator_id', $user->id)->where('status', 'released')->sum('net'),
             'rating' => $user->rating,
             'level' => $user->level,
         ];
@@ -30,14 +38,57 @@ class DashboardController extends Controller
             ->take(5)
             ->get();
 
-        return view('pages.creator.dashboard', compact('user', 'stats', 'recentApplications'));
+            // Kaam the creator is actively delivering on — otherwise the milestones
+        // page is the brand-only approval board and would 403 this creator.
+        $activeCampaigns = $user->applications()
+            ->where('status', 'accepted')
+            ->whereHas('campaign', fn($q) => $q->whereNotNull('funded_at'))
+            ->with('campaign')
+            ->orderByDesc(
+                DB::raw("COALESCE(
+                    (SELECT MAX(m2.created_at) FROM milestones AS m2
+                     WHERE m2.campaign_id = applications.campaign_id),
+                    applications.created_at)")
+            )
+            ->limit(3)
+            ->get()
+            ->each(fn(Application $app) => $app->campaign->load([
+                'milestones' => fn($q) => $q->withCount('deliveries'),
+            ]));
+
+        $msCountByCampaign = $activeCampaigns->mapWithKeys(fn(Application $app) => [
+            $app->campaign->id => $app->campaign->milestones->sum(fn(Milestone $m) => $m->deliveries_count ?? 0),
+        ]);
+        $totalByCampaign = $activeCampaigns->mapWithKeys(fn(Application $app) => [
+            $app->campaign->id => max(1, $app->campaign->milestones->sum(fn(Milestone $m) => 1)),
+        ]);
+
+        return view('pages.creator.dashboard', compact(
+            'user', 'stats', 'recentApplications', 'activeCampaigns',
+            'msCountByCampaign', 'totalByCampaign'
+        ));
     }
 
     public function profile()
     {
         $user = Auth::user();
-        $campaigns = Campaign::where('status', 'open')->take(3)->get();
-        return view('pages.creator.profile', compact('user', 'campaigns'));
+
+        Campaign::releaseExpiredClaims();
+
+        $reviews = Review::where('creator_id', $user->id)
+            ->with('brand', 'campaign')
+            ->latest()
+            ->get();
+
+        $campaigns = Campaign::where('status', 'open')
+            ->when($user->pincode, fn($q, $pincode) => $q->orderByRaw(
+                'CASE WHEN (SELECT pincode FROM users WHERE users.id = campaigns.brand_id) = ? THEN 0 ELSE 1 END',
+                [$pincode]
+            ))
+            ->take(3)->orderByDesc('created_at')->get();
+        $categories = Category::active()->ordered()->get();
+
+        return view('pages.creator.profile', compact('user', 'campaigns', 'reviews', 'categories'));
     }
 
     public function updateProfile(Request $request)
@@ -49,10 +100,25 @@ class DashboardController extends Controller
             'craft' => 'nullable|string|max:255',
             'bio' => 'nullable|string|max:1000',
             'location' => 'nullable|string|max:255',
+            'pincode' => 'nullable|string|digits:6',
+            'phone' => ['nullable', 'string', 'regex:/^[6-9][0-9]{9}$/'],
             'avatar' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
+            'website' => 'nullable|string|max:255',
+            'instagram' => 'nullable|string|max:255',
+            'twitter' => 'nullable|string|max:255',
+            'linkedin' => 'nullable|string|max:255',
+            'youtube' => 'nullable|string|max:255',
+            'facebook' => 'nullable|string|max:255',
+            'tiktok' => 'nullable|string|max:255',
+            'behance' => 'nullable|string|max:255',
+            'dribbble' => 'nullable|string|max:255',
+            'github' => 'nullable|string|max:255',
+            'social_links' => 'nullable|array',
+            'social_links.*' => 'nullable|string|max:255',
         ]);
 
-        $data = $request->only(['name', 'craft', 'bio', 'location']);
+        $data = $request->only(['name', 'craft', 'bio', 'location', 'pincode', 'phone']);
+        $data = array_merge($data, $this->socialDataFromRequest($request));
 
         // Handle avatar upload
         if ($request->hasFile('avatar')) {
@@ -68,9 +134,105 @@ class DashboardController extends Controller
         return back()->with('success', 'Profile updated successfully!');
     }
 
+    /**
+     * Social/profile links from the profile form.
+     */
+    private function socialDataFromRequest(\Illuminate\Http\Request $request): array
+    {
+        return \App\Models\User::socialDataFromInput($request->all());
+    }
+
+    /**
+     * Creator wallet: released earnings, withdrawable balance and past
+     * withdrawal requests.
+     */
+    public function payouts()
+    {
+        $user = Auth::user();
+
+        if (! $user->isCreator()) {
+            abort(403, 'Only creators can request payouts.');
+        }
+
+        $requests = PayoutRequest::where('user_id', $user->id)->latest()->get();
+        $released = $user->releasedEarnings();
+        $reserved = PayoutRequest::reservedFor($user->id);
+        $balance = $user->availableBalance();
+        $minimum = PayoutRequest::MIN_AMOUNT;
+
+        return view('pages.creator.payouts', compact('user', 'requests', 'released', 'reserved', 'balance', 'minimum'));
+    }
+
+    /**
+     * Ask the platform to withdraw released earnings. ₹1,000 is the floor,
+     * so small balances stay in the wallet until more work is released.
+     */
+    public function requestPayout(Request $request)
+    {
+        $user = Auth::user();
+
+        if (! $user->isCreator()) {
+            abort(403, 'Only creators can request payouts.');
+        }
+
+        $minimum = PayoutRequest::MIN_AMOUNT;
+
+        $request->validate([
+            'amount' => ['required', 'numeric', 'min:' . $minimum],
+            'note' => 'nullable|string|max:255',
+        ], [
+            'amount.min' => 'The minimum withdrawal is ₹' . number_format($minimum) . '.',
+        ]);
+
+        $balance = $user->availableBalance();
+        $amount = round((float) $request->amount, 2);
+
+        if ($balance < $minimum) {
+            return back()->withErrors([
+                'amount' => 'You need at least ₹' . number_format($minimum) . ' in released earnings to withdraw. Your balance is ₹' . number_format($balance) . '.',
+            ]);
+        }
+
+        if ($amount > $balance) {
+            return back()->withErrors([
+                'amount' => 'You can withdraw up to ₹' . number_format($balance) . '.',
+            ]);
+        }
+
+        if (PayoutRequest::where('user_id', $user->id)->whereIn('status', ['pending', 'approved'])->exists()) {
+            return back()->withErrors([
+                'amount' => 'You already have a payout in progress. Wait for the platform to process it.',
+            ]);
+        }
+
+        $payout = PayoutRequest::create([
+            'user_id' => $user->id,
+            'amount' => $amount,
+            'note' => $request->note,
+            'status' => 'pending',
+        ]);
+
+        foreach (\App\Models\User::where('role', 'admin')->get() as $admin) {
+            Notification::createFor(
+                userId: $admin->id,
+                type: 'payment',
+                title: 'Payout request from ' . $user->name,
+                body: '₹' . number_format($amount) . ' withdrawal waiting for review.',
+                icon: '🏦',
+                link: '/admin/payout-requests',
+                fromUserId: $user->id
+            );
+        }
+
+        return back()->with('success', 'Payout request for ₹' . number_format($payout->amount) . ' submitted. The platform will process it shortly.');
+    }
+
     public function applications()
     {
         $user = Auth::user();
+
+        Campaign::releaseExpiredClaims();
+
         $applications = Application::where('creator_id', $user->id)
             ->with('campaign.brand')
             ->latest()
@@ -82,11 +244,183 @@ class DashboardController extends Controller
     public function projectTracker()
     {
         $user = Auth::user();
-        $milestones = Milestone::where('creator_id', $user->id)
+
+        Campaign::releaseExpiredClaims();
+
+        // Get accepted applications = active projects
+        $activeProjects = Application::where('creator_id', $user->id)
+            ->where('status', 'accepted')
+            ->with(['campaign' => function ($q) {
+                $q->with('brand');
+            }])
+            ->get();
+
+        // Milestones belong to the campaign, so show every milestone of the
+        // kaam this creator was hired for — even ones the brand created before
+        // (or without) assigning a creator.
+        $milestones = Milestone::whereIn('campaign_id', $activeProjects->pluck('campaign_id'))
             ->with('campaign')
             ->orderBy('order')
             ->get();
 
-        return view('pages.creator.project-tracker', compact('milestones'));
+        // Group milestones by campaign_id
+        $milestonesByCampaign = $milestones->groupBy('campaign_id');
+
+        // Uploaded work per campaign
+        $deliveriesByCampaign = \App\Models\Delivery::where('creator_id', $user->id)
+            ->with('campaign')
+            ->latest()
+            ->get()
+            ->groupBy('campaign_id');
+
+        return view('pages.creator.projects', compact('activeProjects', 'milestonesByCampaign', 'deliveriesByCampaign'));
     }
+
+    /**
+     * Upload work (file delivery) for a campaign — lands in the
+     * startup's dashboard with a notification.
+     */
+    public function uploadWork(Request $request, Campaign $campaign)
+    {
+        $user = Auth::user();
+
+        // Only the creator hired for this campaign can upload here
+        $hired = Application::where('campaign_id', $campaign->id)
+            ->where('creator_id', $user->id)
+            ->where('status', 'accepted')
+            ->exists();
+
+        if (!$hired) {
+            abort(403, 'You are not the assigned creator for this kaam.');
+        }
+
+        $request->validate([
+            'work_file' => 'required|file|max:20480|mimes:pdf,zip,rar,7z,psd,ai,eps,fig,png,jpg,jpeg,gif,webp,svg,mp4,mov,webm,mp3,wav,doc,docx,xls,xlsx,ppt,pptx,sketch,xd,txt', // up to 20MB
+            'note' => 'nullable|string|max:1000',
+        ]);
+
+        $file = $request->file('work_file');
+
+        \App\Models\Delivery::create([
+            'campaign_id' => $campaign->id,
+            'creator_id' => $user->id,
+            'file_path' => $file->store('deliveries', 'public'),
+            'file_name' => $file->getClientOriginalName(),
+            'mime_type' => $file->getMimeType(),
+            'file_size' => $file->getSize(),
+            'note' => $request->note,
+        ]);
+
+        // Tell the startup
+        Notification::createFor(
+            userId: $campaign->brand_id,
+            type: 'delivery',
+            title: 'uploaded work for ' . $campaign->title,
+            body: $user->name . ' sent a file: ' . $file->getClientOriginalName(),
+            icon: '📤',
+            link: '/brand/campaign/' . $campaign->id . '/milestones',
+            fromUserId: $user->id
+        );
+
+        return back()->with('success', 'Work uploaded! The startup has been notified.');
+    }
+
+    /**
+     * Delete an uploaded work file (creator only, own upload).
+     */
+    public function deleteDelivery(\App\Models\Delivery $delivery)
+    {
+        $user = Auth::user();
+
+        if ($delivery->creator_id !== $user->id) {
+            abort(403);
+        }
+
+        if ($delivery->file_path && Storage::disk('public')->exists($delivery->file_path)) {
+            Storage::disk('public')->delete($delivery->file_path);
+        }
+        $delivery->delete();
+
+        return back()->with('success', 'Upload removed.');
+    }
+
+    /**
+     * Update milestone status (submit, start, etc.)
+     */
+    public function updateMilestone(Request $request, Milestone $milestone)
+    {
+        $user = Auth::user();
+
+        // The hired creator owns the campaign's milestones, even if the brand
+        // created them before a creator was assigned.
+        $hiredForCampaign = Application::where('campaign_id', $milestone->campaign_id)
+            ->where('creator_id', $user->id)
+            ->where('status', 'accepted')
+            ->exists();
+
+        if ($milestone->creator_id !== $user->id && ! $hiredForCampaign) {
+            abort(403);
+        }
+
+        if ($milestone->creator_id !== $user->id) {
+            $milestone->update(['creator_id' => $user->id]);
+        }
+
+        $request->validate([
+            'status' => 'required|in:in-progress,submitted,revision',
+            'delivery_url' => 'nullable|url|max:500',
+            'delivery_notes' => 'nullable|string|max:1000',
+            'delivery_file' => 'nullable|file|max:10240|mimes:pdf,zip,psd,ai,fig,png,jpg,jpeg,gif,mp4,mov,doc,docx', // up to 10MB
+        ]);
+
+        $updateData = ['status' => $request->status];
+
+        if ($request->status === 'submitted') {
+            $updateData['delivery_url'] = $request->delivery_url;
+            $updateData['delivery_notes'] = $request->delivery_notes;
+
+            // Handle file upload
+            if ($request->hasFile('delivery_file')) {
+                // Delete old file if exists
+                if ($milestone->delivery_file && Storage::disk('public')->exists($milestone->delivery_file)) {
+                    Storage::disk('public')->delete($milestone->delivery_file);
+                }
+                $file = $request->file('delivery_file');
+                $updateData['delivery_file'] = $file->store('deliverables', 'public');
+                $updateData['delivery_file_name'] = $file->getClientOriginalName();
+            }
+        }
+
+        if ($request->status === 'revision') {
+            $updateData['revision_notes'] = $request->delivery_notes;
+        }
+
+        $milestone->update($updateData);
+
+        // Notify the brand
+        $campaign = $milestone->campaign;
+        if ($campaign && $campaign->brand_id !== $user->id) {
+            $statusText = match($request->status) {
+                'submitted' => 'submitted work for',
+                'in-progress' => 'started working on',
+                'revision' => 'requested revision for',
+                default => 'updated status for',
+            };
+
+            Notification::createFor(
+                userId: $campaign->brand_id,
+                type: 'milestone',
+                title: $statusText . ' ' . $milestone->title,
+                body: $request->status === 'submitted'
+                    ? 'Delivered: ' . Str::limit($request->delivery_notes ?? 'Work submitted', 80)
+                    : $user->name . ' updated milestone status.',
+                icon: $request->status === 'submitted' ? '📦' : '🔄',
+                link: '/brand/dashboard',
+                fromUserId: $user->id
+            );
+        }
+
+        return back()->with('success', 'Milestone updated!');
+    }
+
 }

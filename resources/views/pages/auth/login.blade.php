@@ -27,7 +27,10 @@
                 style="width:100%;padding:11px 14px;border-radius:10px;border:1.5px solid var(--line);font-size:0.88rem;background:var(--paper-2)">
         </div>
         <div style="margin-bottom:20px">
-            <label style="display:block;font-size:0.78rem;font-weight:600;margin-bottom:5px;color:var(--ink-soft)">Password</label>
+            <label style="display:flex;justify-content:space-between;align-items:center;font-size:0.78rem;font-weight:600;margin-bottom:5px;color:var(--ink-soft)">
+                Password
+                <a href="{{ route('password.request') }}" style="font-weight:500;color:var(--violet);text-decoration:none;font-size:0.75rem">Forgot password?</a>
+            </label>
             <input type="password" name="password" required placeholder="••••••••"
                 style="width:100%;padding:11px 14px;border-radius:10px;border:1.5px solid var(--line);font-size:0.88rem;background:var(--paper-2)">
         </div>
@@ -40,18 +43,6 @@
         Don't have an account? <a href="{{ route('register') }}" style="color:var(--violet);font-weight:600;text-decoration:none">Join free</a>
     </div>
 
-    <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--line)">
-        <p style="font-size:0.72rem;color:var(--ink-soft);text-align:center;margin-bottom:10px">Quick demo login</p>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-            <form method="POST" action="{{ route('demo.login') }}">@csrf
-                <input type="hidden" name="role" value="creator">
-                <button type="submit" class="btn btn-ghost btn-sm" style="width:100%;justify-content:center;font-size:0.78rem">🎨 Creator</button>
-            </form>
-            <form method="POST" action="{{ route('demo.login') }}">@csrf
-                <input type="hidden" name="role" value="brand">
-                <button type="submit" class="btn btn-ghost btn-sm" style="width:100%;justify-content:center;font-size:0.78rem">🚀 Startup</button>
-            </form>
-        </div>
-    </div>
+
 </div>
 @endsection
