@@ -85,13 +85,10 @@
         <div class="stat-label">Platform Fee (Released)</div>
     </div>
     <div class="card stat-card">
-        <div class="stat-value" style="color:var(--danger)">₹{{ inr_short($totals['refunded']) }}</div>
-        <div class="stat-label">Refunded</div>
-    </div>
-    <div class="card stat-card">
         <div class="stat-value" style="color:var(--lime)">₹{{ inr_short($user->isBrand() ? $totals['withdrawn'] : $totals['earned_released']) }}</div>
         <div class="stat-label">{{ $user->isBrand() ? 'Withdrawals Paid' : 'Earned Released' }}</div>
     </div>
+</div>
 
 @if($user->isBrand())
 <div class="card" style="margin-bottom:24px">
@@ -206,12 +203,12 @@
 
 <div class="grid-2" style="margin-bottom:24px">
     <div class="card">
-        <div class="card-header"><h3 class="card-title">Creator Earnings ({{ $payments->where('creator_id', $user->id)->count() }})</h3></div>
+        <div class="card-header"><h3 class="card-title">Creator Earnings ({{ $creatorPayments->count() }})</h3></div>
         <div class="table-wrap">
             <table>
                 <thead><tr><th>Kaam</th><th>Brand</th><th>Amount</th><th>Fee</th><th>Net</th><th>Status</th><th>Released By</th><th>Date</th></tr></thead>
                 <tbody>
-                @forelse($payments->where('creator_id', $user->id) as $p)
+                @forelse($creatorPayments as $p)
                     <tr>
                         <td>{{ $p->campaign->title ?? '—' }}</td>
                         <td style="font-size:0.8rem">{{ $p->brand?->name ?? '—' }}</td>
@@ -231,12 +228,12 @@
     </div>
 
     <div class="card">
-        <div class="card-header"><h3 class="card-title">Brand Spend ({{ $payments->where('brand_id', $user->id)->count() }})</h3></div>
+        <div class="card-header"><h3 class="card-title">Brand Spend ({{ $brandPayments->count() }})</h3></div>
         <div class="table-wrap">
             <table>
                 <thead><tr><th>Kaam</th><th>Creator</th><th>Amount</th><th>Fee</th><th>Net</th><th>Status</th><th>Date</th></tr></thead>
                 <tbody>
-                @forelse($payments->where('brand_id', $user->id) as $p)
+                @forelse($brandPayments as $p)
                     <tr>
                         <td>{{ $p->campaign->title ?? '—' }}</td>
                         <td style="font-size:0.8rem">{{ $p->creator?->name ?? '—' }}</td>
@@ -257,21 +254,72 @@
 
 @if($user->isCreator())
 <div class="card" style="margin-bottom:24px">
+    <div class="card-header">
+        <h3 class="card-title">Payout destination</h3>
+        @if($user->hasVerifiedPayoutDetails())
+            <span class="badge badge-success">Verified</span>
+        @elseif($user->hasPayoutDetails())
+            <span class="badge badge-warning">Awaiting verification</span>
+        @else
+            <span class="badge badge-danger">Not added yet</span>
+        @endif
+    </div>
+
+    @if($user->hasPayoutDetails())
+        <p style="font-size:0.8rem;color:var(--ink-soft);margin:0 0 14px">
+            Full details for the transfer. The creator edits these from their own Payouts page.
+        </p>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;font-size:0.82rem">
+            @foreach($user->payoutDetailFields() as $label => $value)
+                <div>
+                    <p style="color:var(--ink-soft);margin:0 0 2px">{{ $label }}</p>
+                    <p style="font-weight:600;margin:0;word-break:break-all">{{ $value }}</p>
+                </div>
+            @endforeach
+            <div>
+                <p style="color:var(--ink-soft);margin:0 0 2px">Verified on</p>
+                <p style="font-weight:600;margin:0">{{ $user->payout_verified_at?->format('M d, Y') ?? '—' }}</p>
+            </div>
+            <div>
+                <p style="color:var(--ink-soft);margin:0 0 2px">Verified by</p>
+                <p style="font-weight:600;margin:0">{{ $user->payoutVerifiedBy?->name ?? '—' }}</p>
+            </div>
+        </div>
+        @if(! $user->hasVerifiedPayoutDetails())
+            <form method="POST" action="{{ route('admin.users.verify-payout', $user) }}" style="margin-top:16px">
+                @csrf
+                <button type="submit" class="btn btn-outline btn-sm">Mark details verified</button>
+            </form>
+        @endif
+    @else
+        <p style="font-size:0.85rem;color:var(--ink-soft);margin:0">
+            This creator has not saved a UPI ID or bank account yet, so there is nowhere to send money.
+        </p>
+    @endif
+</div>
+
+<div class="card" style="margin-bottom:24px">
     <div class="card-header"><h3 class="card-title">Payout Requests</h3></div>
     <div class="table-wrap">
         <table>
-            <thead><tr><th>Requested</th><th>Amount</th><th>Status</th><th>Platform Note</th><th>Processed</th></tr></thead>
+            <thead><tr><th>Requested</th><th>Amount</th><th>Status</th><th>Paid to (full)</th><th>Reference / note</th><th>Processed</th></tr></thead>
             <tbody>
             @forelse($payoutRequests as $payout)
                 <tr>
                     <td style="font-size:0.8rem">{{ $payout->created_at->format('M d, Y') }}</td>
                     <td style="font-weight:600">₹{{ number_format((float) $payout->amount) }}</td>
-                    <td><span class="badge badge-{{ $payout->status === 'paid' ? 'success' : ($payout->status === 'rejected' ? 'danger' : 'warning') }}">{{ $payout->statusLabel() }}</span></td>
-                    <td style="font-size:0.8rem;color:var(--ink-soft)">{{ $payout->admin_note ?: '—' }}</td>
+                    <td><span class="badge badge-{{ $payout->statusBadge() }}">{{ $payout->statusLabel() }}</span></td>
+                    <td style="font-size:0.78rem;color:var(--ink-soft)">
+                        {{ $payout->destinationForAdmin() ?: '—' }}
+                        @if($payout->payout_details && $payout->payout_details !== $payout->destinationForAdmin())
+                            <div style="font-size:0.7rem;margin-top:2px">Requested with {{ $payout->payout_details }}</div>
+                        @endif
+                    </td>
+                    <td style="font-size:0.8rem;color:var(--ink-soft)">{{ $payout->reference ?: ($payout->admin_note ?: '—') }}</td>
                     <td style="font-size:0.8rem">{{ $payout->processed_at?->format('M d, Y') ?? '—' }}</td>
                 </tr>
             @empty
-                <tr><td colspan="5" style="text-align:center;color:var(--ink-soft);padding:28px">No payout requests.</td></tr>
+                <tr><td colspan="6" style="text-align:center;color:var(--ink-soft);padding:28px">No payout requests.</td></tr>
             @endforelse
             </tbody>
         </table>

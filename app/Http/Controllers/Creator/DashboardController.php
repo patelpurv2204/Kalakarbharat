@@ -100,7 +100,7 @@ class DashboardController extends Controller
             'craft' => 'nullable|string|max:255',
             'bio' => 'nullable|string|max:1000',
             'location' => 'nullable|string|max:255',
-            'pincode' => 'nullable|string|digits:6',
+            'pincode' => ['nullable', 'string', new \App\Rules\ValidPincode()],
             'phone' => ['nullable', 'string', 'regex:/^[6-9][0-9]{9}$/'],
             'avatar' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
             'website' => 'nullable|string|max:255',
@@ -118,6 +118,7 @@ class DashboardController extends Controller
         ]);
 
         $data = $request->only(['name', 'craft', 'bio', 'location', 'pincode', 'phone']);
+        $data['pincode'] = \App\Support\Pincode::normalise($request->pincode);
         $data = array_merge($data, $this->socialDataFromRequest($request));
 
         // Handle avatar upload
@@ -159,8 +160,78 @@ class DashboardController extends Controller
         $reserved = PayoutRequest::reservedFor($user->id);
         $balance = $user->availableBalance();
         $minimum = PayoutRequest::MIN_AMOUNT;
+        $hasDetails = $user->hasPayoutDetails();
+        $payoutSummary = $user->payoutSummary();
+        // Only one withdrawal can be in flight at a time.
+        $openRequest = $requests->first(fn (PayoutRequest $payout) => $payout->isOpen());
 
-        return view('pages.creator.payouts', compact('user', 'requests', 'released', 'reserved', 'balance', 'minimum'));
+        return view('pages.creator.payouts', compact(
+            'user', 'requests', 'released', 'reserved', 'balance', 'minimum',
+            'hasDetails', 'payoutSummary', 'openRequest'
+        ));
+    }
+
+    /**
+     * Save where the platform should send this creator's money.
+     */
+    public function updatePayoutMethod(Request $request)
+    {
+        $user = Auth::user();
+
+        if (! $user->isCreator()) {
+            abort(403, 'Only creators can save payout details.');
+        }
+
+        $validated = $request->validate([
+            'payout_method' => ['required', 'in:upi,bank'],
+            'payout_upi' => ['nullable', 'required_if:payout_method,upi', 'string', 'max:120', 'regex:/^[\w.\-]{2,}@[a-zA-Z]{2,}$/'],
+            'payout_account_name' => ['nullable', 'required_if:payout_method,bank', 'string', 'max:120'],
+            'payout_account_number' => ['nullable', 'required_if:payout_method,bank', 'digits_between:9,18'],
+            'payout_ifsc' => ['nullable', 'required_if:payout_method,bank', 'string', 'regex:/^[A-Za-z]{4}0[A-Za-z0-9]{6}$/'],
+        ], [
+            'payout_upi.regex' => 'Enter a valid UPI ID, for example name@bank.',
+            'payout_ifsc.regex' => 'Enter a valid 11-character IFSC code, for example HDFC0001234.',
+            'payout_account_number.digits_between' => 'The account number should be 9 to 18 digits.',
+        ]);
+
+        $isUpi = $validated['payout_method'] === 'upi';
+
+        $user->update([
+            'payout_method' => $validated['payout_method'],
+            'payout_upi' => $isUpi ? $validated['payout_upi'] : null,
+            'payout_account_name' => $isUpi ? null : $validated['payout_account_name'],
+            'payout_account_number' => $isUpi ? null : $validated['payout_account_number'],
+            'payout_ifsc' => $isUpi ? null : strtoupper($validated['payout_ifsc']),
+        ]);
+
+        return back()->with('success', 'Payout details saved. You can request a withdrawal now.');
+    }
+
+    /**
+     * Withdraw a pending request before the platform acts on it. The money
+     * returns to the creator's available balance immediately.
+     */
+    public function cancelPayout(PayoutRequest $payoutRequest)
+    {
+        $user = Auth::user();
+
+        if ($payoutRequest->user_id !== $user->id) {
+            abort(403, 'This withdrawal request is not yours.');
+        }
+
+        if ($payoutRequest->status !== 'pending') {
+            return back()->withErrors([
+                'amount' => 'Only a request that is still waiting for review can be cancelled.',
+            ]);
+        }
+
+        $payoutRequest->update([
+            'status' => 'rejected',
+            'admin_note' => 'Cancelled by the creator.',
+            'processed_at' => now(),
+        ]);
+
+        return back()->with('success', 'Withdrawal cancelled. ₹' . number_format((float) $payoutRequest->amount) . ' is back in your available balance.');
     }
 
     /**
@@ -183,6 +254,12 @@ class DashboardController extends Controller
         ], [
             'amount.min' => 'The minimum withdrawal is ₹' . number_format($minimum) . '.',
         ]);
+
+        if (! $user->hasPayoutDetails()) {
+            return back()->withErrors([
+                'amount' => 'Add your UPI ID or bank account below before requesting a withdrawal.',
+            ]);
+        }
 
         $balance = $user->availableBalance();
         $amount = round((float) $request->amount, 2);
@@ -209,6 +286,7 @@ class DashboardController extends Controller
             'user_id' => $user->id,
             'amount' => $amount,
             'note' => $request->note,
+            'payout_details' => $user->payoutSummary(),
             'status' => 'pending',
         ]);
 
@@ -253,6 +331,7 @@ class DashboardController extends Controller
             ->with(['campaign' => function ($q) {
                 $q->with('brand');
             }])
+            ->latest()
             ->get();
 
         // Milestones belong to the campaign, so show every milestone of the

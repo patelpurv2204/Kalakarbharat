@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Campaign;
 use App\Models\Application;
 use App\Models\Category;
-use App\Models\Delivery;
 use App\Models\Milestone;
 use App\Models\Notification;
 use App\Models\Review;
@@ -65,7 +64,7 @@ class DashboardController extends Controller
             'company_stage' => 'nullable|string|max:255',
             'bio' => 'nullable|string|max:1000',
             'location' => 'nullable|string|max:255',
-            'pincode' => 'nullable|string|digits:6',
+            'pincode' => ['nullable', 'string', new \App\Rules\ValidPincode()],
             'phone' => ['nullable', 'string', 'regex:/^[6-9][0-9]{9}$/'],
             'avatar' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
             'remove_avatar' => 'nullable|in:0,1',
@@ -86,6 +85,7 @@ class DashboardController extends Controller
         $data = $request->only([
             'name', 'company_name', 'company_stage', 'bio', 'location', 'pincode', 'phone',
         ]);
+        $data['pincode'] = \App\Support\Pincode::normalise($request->pincode);
         $data = array_merge($data, $this->socialDataFromRequest($request));
 
         if ($request->hasFile('avatar')) {
@@ -308,29 +308,6 @@ class DashboardController extends Controller
         }
 
         return back()->with('success', $message);
-    }
-
-    /**
-     * Every file creators have delivered to this brand, across all campaigns.
-     */
-    public function receivedWork()
-    {
-        $user = Auth::user();
-
-        $deliveries = Delivery::whereHas('campaign', fn ($q) => $q->where('brand_id', $user->id))
-            ->with(['campaign', 'creator', 'milestone'])
-            ->latest()
-            ->get();
-
-        $newCount = $deliveries->whereNull('seen_at')->count();
-
-        // Opening this page counts as the brand having seen the files.
-        if ($newCount > 0) {
-            Delivery::whereIn('id', $deliveries->whereNull('seen_at')->pluck('id'))
-                ->update(['seen_at' => now()]);
-        }
-
-        return view('pages.startup.work', compact('user', 'deliveries', 'newCount'));
     }
 
     /**

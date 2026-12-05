@@ -116,4 +116,31 @@
         <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:14px">Save Profile →</button>
     </form>
 </div>
+
+<div class="card" style="margin-top:22px">
+    <div class="card-header"><h3 class="card-title">Account &amp; data</h3></div>
+    <div style="display:grid;gap:14px">
+        <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center">
+            <div>
+                <strong style="font-size:0.9rem">Download your data</strong>
+                <p style="margin:2px 0 0;font-size:0.78rem;color:var(--ink-soft)">Profile, kaam posted, payments, reviews and withdrawals as JSON.</p>
+            </div>
+            <a href="{{ route('account.export') }}" class="btn btn-outline btn-sm" style="text-decoration:none">Download JSON</a>
+        </div>
+
+        <div style="border-top:1px solid var(--line);padding-top:14px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center">
+            <div>
+                <strong style="font-size:0.9rem">Close my account</strong>
+                <p style="margin:2px 0 0;font-size:0.78rem;color:var(--ink-soft)">Your profile is removed and you cannot log in. Payment records stay for accounting.</p>
+            </div>
+            <form method="POST" action="{{ route('account.destroy') }}" onsubmit="return confirm('Close your account permanently?')" style="display:flex;gap:8px;flex-wrap:wrap">
+                @csrf
+                @method('DELETE')
+                <input type="password" name="password" required placeholder="Your password" autocomplete="current-password"
+                    style="padding:9px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--paper-2);font-size:0.82rem">
+                <button type="submit" class="btn btn-outline btn-sm" style="color:var(--danger)">Close account</button>
+            </form>
+        </div>
+    </div>
+</div>
 @endsection

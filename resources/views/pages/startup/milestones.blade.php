@@ -274,7 +274,10 @@
             <button type="submit" class="btn btn-primary" style="padding:10px 20px">Submit review</button>
         </form>
     @else
-        <p style="font-size:0.85rem;color:var(--ink-soft);margin:0">Approve the finished work to leave a review.</p>
+        <p style="font-size:0.85rem;color:var(--ink-soft);margin:0">
+            <a href="{{ route('campaigns.show', $campaign) }}#finished-work" style="color:var(--violet);font-weight:600;text-decoration:none">Approve the finished work</a>
+            on the campaign page to leave a review.
+        </p>
     @endif
 </div>
 @endif

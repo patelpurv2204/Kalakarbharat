@@ -33,6 +33,7 @@
                     @if($user->isCreator())<th class="num">You get</th>@endif
                     <th>Status</th>
                     <th>Date</th>
+                    <th></th>
                 </tr>
             </thead>
             <tbody>
@@ -44,9 +45,14 @@
                     @if($user->isCreator())<td class="num"><strong>₹{{ number_format($p->net) }}</strong></td>@endif
                     <td><x-status :value="$p->status" /></td>
                     <td class="muted">{{ $p->paid_at ? \Illuminate\Support\Carbon::parse($p->paid_at)->format('M d, Y') : '—' }}</td>
+                    <td class="num">
+                        @if(in_array($p->status, ['escrow', 'released'], true))
+                            <a href="{{ route('payments.invoice', $p) }}" class="btn btn-outline btn-sm" style="text-decoration:none">Invoice</a>
+                        @endif
+                    </td>
                 </tr>
             @empty
-                <tr><td colspan="{{ $user->isCreator() ? 6 : 5 }}" class="table-empty">No transactions yet.</td></tr>
+                <tr><td colspan="{{ $user->isCreator() ? 7 : 6 }}" class="table-empty">No transactions yet.</td></tr>
             @endforelse
             </tbody>
         </table>

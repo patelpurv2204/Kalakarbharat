@@ -5,11 +5,12 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\SharedController;
 use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\AccountController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Creator\DashboardController as CreatorController;
 use App\Http\Controllers\Brand\DashboardController as BrandController;
 use App\Http\Controllers\Admin\DashboardController as AdminController;
-use App\Http\Controllers\Admin\PayoutController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\PayoutRequestController;
@@ -59,6 +60,9 @@ Route::middleware('auth')->group(function () {
         // Creator wallet — withdraw released earnings (₹1,000 minimum).
         Route::get('/payouts', [CreatorController::class, 'payouts'])->name('payouts');
         Route::post('/payouts', [CreatorController::class, 'requestPayout'])->name('payouts.store');
+        Route::post('/payouts/method', [CreatorController::class, 'updatePayoutMethod'])->name('payouts.method');
+        Route::post('/payouts/{payoutRequest}/cancel', [CreatorController::class, 'cancelPayout'])->name('payouts.cancel');
+        Route::get('/payouts/{payoutRequest}/receipt', [InvoiceController::class, 'receipt'])->name('payouts.receipt');
     });
 
     // Brand Routes
@@ -72,7 +76,6 @@ Route::middleware('auth')->group(function () {
         Route::get('/post', [BrandController::class, 'postCampaign'])->name('post');
         Route::post('/post', [BrandController::class, 'storeCampaign'])->name('store');
         Route::post('/applications/{application}', [BrandController::class, 'updateApplication'])->name('applications.update');
-        Route::get('/work', [BrandController::class, 'receivedWork'])->name('work');
         Route::get('/campaign/{campaign}/milestones', [BrandController::class, 'milestones'])->name('milestones');
         Route::post('/milestones', [BrandController::class, 'addMilestone'])->name('milestones.store');
         Route::post('/milestones/{milestone}/review', [BrandController::class, 'reviewMilestone'])->name('milestones.review');
@@ -107,8 +110,12 @@ Route::middleware('auth')->group(function () {
         Route::post('/users/{user}/access', [UserController::class, 'updateAccess'])->name('users.access.update');
         Route::post('/users/{user}/demote', [UserController::class, 'demote'])->name('users.demote');
 
+        // The platform checked this creator's UPI/bank details before paying.
+        Route::post('/users/{user}/verify-payout', [PayoutRequestController::class, 'verifyDetails'])->middleware('admin.can:payouts')->name('users.verify-payout');
+
         Route::get('/reports', [AdminController::class, 'reports'])->middleware('admin.can:reports')->name('reports');
-        Route::get('/reports/users', [AdminController::class, 'individualReports'])->middleware('admin.can:reports')->name('reports.users');
+        // The per-person list now lives on the one report page.
+        Route::redirect('/reports/users', '/admin/reports')->middleware('admin.can:reports');
         Route::get('/reports/users/{user}', [AdminController::class, 'individualReport'])->middleware('admin.can:reports')->name('reports.user');
         Route::get('/settings', [AdminController::class, 'settings'])->middleware('admin.can:settings')->name('settings');
         Route::post('/settings', [AdminController::class, 'updateSettings'])->middleware('admin.can:settings')->name('settings.update');
@@ -119,23 +126,36 @@ Route::middleware('auth')->group(function () {
         Route::post('/categories/{category}/toggle', [CategoryController::class, 'toggle'])->middleware('admin.can:categories')->name('categories.toggle');
         Route::delete('/categories/{category}', [CategoryController::class, 'destroy'])->middleware('admin.can:categories')->name('categories.destroy');
 
-        // Escrow payout queue — the platform releases money to creators.
-        Route::get('/payouts', [PayoutController::class, 'index'])->middleware('admin.can:payouts')->name('payouts');
-        Route::post('/payments/{payment}/release', [PayoutController::class, 'release'])->middleware('admin.can:payouts')->name('payments.release');
+        // Money desk: escrow releases and creator withdrawals in one place.
+        Route::get('/payouts', [PayoutRequestController::class, 'index'])->middleware('admin.can:payouts')->name('payouts');
+        Route::get('/payout-requests', fn () => redirect()->route('admin.payouts'))->middleware('admin.can:payouts')->name('payout-requests');
+
+        // The brand approved the work; the platform releases escrow to the creator.
+        Route::post('/payments/{payment}/release', [PayoutRequestController::class, 'release'])->middleware('admin.can:payouts')->name('payments.release');
+
+        // Pay an escrow-held payment to the creator from the platform fund.
+        Route::post('/payments/{payment}/pay-creator', [PayoutRequestController::class, 'payCreator'])->middleware('admin.can:payouts')->name('payments.pay-creator');
 
         // Creator withdrawal requests (₹1,000 minimum).
-        Route::get('/payout-requests', [PayoutRequestController::class, 'index'])->middleware('admin.can:payout-requests')->name('payout-requests');
-        Route::post('/payout-requests/{payoutRequest}/approve', [PayoutRequestController::class, 'approve'])->middleware('admin.can:payout-requests')->name('payout-requests.approve');
-        Route::post('/payout-requests/{payoutRequest}/paid', [PayoutRequestController::class, 'markPaid'])->middleware('admin.can:payout-requests')->name('payout-requests.paid');
-        Route::post('/payout-requests/{payoutRequest}/reject', [PayoutRequestController::class, 'reject'])->middleware('admin.can:payout-requests')->name('payout-requests.reject');
+        Route::post('/payout-requests/{payoutRequest}/approve', [PayoutRequestController::class, 'approve'])->middleware('admin.can:payouts')->name('payout-requests.approve');
+        Route::post('/payout-requests/{payoutRequest}/paid', [PayoutRequestController::class, 'markPaid'])->middleware('admin.can:payouts')->name('payout-requests.paid');
+        Route::post('/payout-requests/{payoutRequest}/reject', [PayoutRequestController::class, 'reject'])->middleware('admin.can:payouts')->name('payout-requests.reject');
     });
 
     // Shared Routes (role-aware)
     Route::get('/campaigns', [SharedController::class, 'campaigns'])->name('campaigns.index');
     Route::get('/campaigns/{campaign}', [SharedController::class, 'campaignDetail'])->name('campaigns.show');
     Route::get('/creators/{user}', [SharedController::class, 'creatorProfile'])->name('creators.show');
-    Route::post('/campaigns/{campaign}/apply', [SharedController::class, 'applyToCampaign'])->name('campaigns.apply');
+    Route::post('/campaigns/{campaign}/apply', [SharedController::class, 'applyToCampaign'])->middleware('throttle:10,1')->name('campaigns.apply');
     Route::get('/payments', [SharedController::class, 'payments'])->name('payments');
+    Route::get('/payments/{payment}/invoice', [InvoiceController::class, 'invoice'])->name('payments.invoice');
+    Route::get('/messages', [SharedController::class, 'messages'])->name('messages');
+    Route::post('/messages/with/{user}', [SharedController::class, 'startConversation'])->middleware('throttle:20,1')->name('messages.start');
+    Route::post('/messages/{conversation}/send', [SharedController::class, 'sendMessage'])->middleware('throttle:30,1')->name('messages.send');
+
+    // Account data export and closure.
+    Route::get('/account/export', [AccountController::class, 'export'])->name('account.export');
+    Route::delete('/account', [AccountController::class, 'destroy'])->name('account.destroy');
 
     // Razorpay Payments
     Route::get('/campaigns/{campaign}/pay', [PaymentController::class, 'createOrder'])->name('payments.order');

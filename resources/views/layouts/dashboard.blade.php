@@ -26,6 +26,9 @@
                 <x-icon name="moon" class="icon-moon" />
                 <x-icon name="sun" class="icon-sun" />
             </button>
+            <div id="notifSwitcher" class="notif-switch">
+                @include('components.notif-head', ['recent' => 5])
+            </div>
         </header>
 
         <main class="main">
@@ -46,7 +49,27 @@
 
     @include('components.mobile-nav')
 
-    <script src="{{ asset('js/dashboard.js') }}"></script>
-    @yield('scripts')
-</body>
+            <script>
+            window.kbNotif = window.kbNotif || {};
+            window.kbNotif.unread = function () {
+                var x = new XMLHttpRequest();
+                x.open('GET', '{{ route('api.notifications.unread') }}' + '?_=' + Date.now(), true);
+                x.onreadystatechange = function () {
+                    if (x.readyState === 4 && x.status === 200) {
+                        try {
+                            var d = JSON.parse(x.responseText);
+                            var bar = document.getElementById('notifBar');
+                            if (bar) bar.setAttribute('data-unread', (d.unread_count || 0));
+                            var c = document.getElementById('notifCount');
+                            if (c && d.unread_count > 0) c.textContent = d.unread_count > 99 ? '99+' : d.unread_count;
+                        } catch (e) {}
+                    }
+                };
+                x.send();
+            };
+            window.kbNotif.unread();
+        </script>
+        <script src="{{ asset('js/dashboard.js') }}"></script>
+        @yield('scripts')
+    </body>
 </html>

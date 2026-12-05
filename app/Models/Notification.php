@@ -66,7 +66,7 @@ class Notification extends Model
         ?string $link = null,
         ?int $fromUserId = null
     ): static {
-        return static::create([
+        $notification = static::create([
             'user_id' => $userId,
             'from_user_id' => $fromUserId,
             'type' => $type,
@@ -75,5 +75,16 @@ class Notification extends Model
             'icon' => $icon,
             'link' => $link,
         ]);
+
+        // Every in-app notification also goes out by email, so someone who is
+        // not logged in still hears about applications, approvals and money.
+        \App\Support\Mailer::notify(
+            \App\Models\User::find($userId),
+            $title,
+            $body,
+            $link
+        );
+
+        return $notification;
     }
 }

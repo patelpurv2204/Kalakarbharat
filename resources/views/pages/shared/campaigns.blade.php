@@ -13,7 +13,7 @@
 <div class="page-head">
     <div>
         <h2>{{ $heading }}</h2>
-        <p>{{ $user->isCreator() ? 'Open kaam from startups looking for creators.' : $campaigns->count() . ' ' . Str::plural('campaign', $campaigns->count()) }}</p>
+        <p>{{ $user->isCreator() ? 'Funded kaam from startups looking for creators — nearby brands first.' : $campaigns->count() . ' ' . \Illuminate\Support\Str::plural('campaign', $campaigns->count()) }}</p>
     </div>
     @if($user->isBrand())
         <a href="{{ route('brand.post') }}" class="btn btn-primary">+ Post kaam</a>
@@ -45,7 +45,7 @@
                     <x-status :value="$c->status" />
                 </div>
                 <h3>{{ $c->title }}</h3>
-                <p class="card-desc">{{ Str::limit($c->description, 110) }}</p>
+                <p class="card-desc">{{ \Illuminate\Support\Str::limit($c->description, 110) }}</p>
                 @if($c->tags)
                     <div class="tags">
                         @foreach($c->tags as $tag)<span class="tag">{{ $tag }}</span>@endforeach
@@ -54,7 +54,11 @@
                 <div class="card-meta">
                     <div>
                         <div class="price">₹{{ number_format($c->budget) }}</div>
-                        <div class="muted small">{{ $c->applicants_count }} applicants · Due {{ $c->deadline->format('M d') }}</div>
+                        <div class="muted small">
+                            {{ $c->applicants_count }} applicants
+                            @if($c->deadline) · Due {{ $c->deadline->format('M d') }} @endif
+                            @if($user->isCreator() && $user->hasSamePincode($c->brand?->pincode)) · 📍 Near you @endif
+                        </div>
                     </div>
                     <span class="btn btn-outline btn-sm">{{ $action }}</span>
                 </div>

@@ -430,7 +430,7 @@ class PaymentController extends Controller
      * Brand signs off on the finished work. This queues the escrow payment
      * for the platform to release to the creator.
      */
-    public function approveWork(Request $request, Campaign $campaign)
+    public function approveWork(Campaign $campaign)
     {
         $user = Auth::user();
 

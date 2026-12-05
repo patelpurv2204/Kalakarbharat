@@ -18,8 +18,8 @@
         $tabs = [
             ['Home',    'admin.dashboard', 'home'],
             ['Users',   'admin.users',     'users'],
+            ['Payouts', 'admin.payouts',   'card'],
             ['Reports', 'admin.reports',   'chart'],
-            ['Support', 'messages',        'chat'],
         ];
     }
 @endphp

@@ -70,6 +70,33 @@
         </div>
     </div>
 </div>
+
+<div class="panel" style="margin-top:22px">
+    <div class="panel-head"><h3>Account &amp; data</h3></div>
+    <div class="panel-body" style="display:grid;gap:14px">
+        <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center">
+            <div>
+                <strong style="font-size:0.9rem">Download your data</strong>
+                <p class="muted small" style="margin:2px 0 0">Profile, applications, payments, reviews and withdrawals as JSON.</p>
+            </div>
+            <a href="{{ route('account.export') }}" class="btn btn-outline btn-sm" style="text-decoration:none">Download JSON</a>
+        </div>
+
+        <div style="border-top:1px solid var(--line);padding-top:14px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center">
+            <div>
+                <strong style="font-size:0.9rem">Close my account</strong>
+                <p class="muted small" style="margin:2px 0 0">Your profile is removed and you cannot log in. Payment records stay for accounting.</p>
+            </div>
+            <form method="POST" action="{{ route('account.destroy') }}" onsubmit="return confirm('Close your account permanently?')" style="display:flex;gap:8px;flex-wrap:wrap">
+                @csrf
+                @method('DELETE')
+                <input type="password" name="password" required placeholder="Your password" autocomplete="current-password"
+                    style="padding:9px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--paper-2);font-size:0.82rem">
+                <button type="submit" class="btn btn-outline btn-sm" style="color:var(--danger)">Close account</button>
+            </form>
+        </div>
+    </div>
+</div>
 @endsection
 
 @section('scripts')

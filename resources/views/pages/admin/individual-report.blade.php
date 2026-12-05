@@ -70,7 +70,7 @@
         </div>
     </div>
     <div class="irp-actions">
-        <a href="{{ route('admin.reports.users') }}" class="btn btn-ghost btn-sm" style="text-decoration:none">← All Reports</a>
+        <a href="{{ route('admin.reports') }}#per-person" class="btn btn-ghost btn-sm" style="text-decoration:none">← All Reports</a>
         <a href="{{ route('admin.users.show', $user) }}" class="btn btn-ghost btn-sm" style="text-decoration:none">User Details</a>
     </div>
 </div>
@@ -102,10 +102,6 @@
     <div class="irp-tile">
         <div class="irp-value" style="color:var(--ink-soft)">₹{{ inr_short($totals['released_fee']) }}</div>
         <div class="irp-label">Platform fee (released)</div>
-    </div>
-    <div class="irp-tile">
-        <div class="irp-value" style="color:var(--danger)">₹{{ inr_short($totals['refunded']) }}</div>
-        <div class="irp-label">Refunded</div>
     </div>
     <div class="irp-tile">
         <div class="irp-value" style="color:var(--lime)">₹{{ inr_short($totals['withdrawn']) }}</div>

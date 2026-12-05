@@ -3,8 +3,10 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+
 class User extends Authenticatable
 {
     use HasFactory, Notifiable;
@@ -31,7 +33,6 @@ class User extends Authenticatable
 
     /**
      * Every admin page a super admin can tick on or off for an admin.
-     * Keys match the permission names used by the admin.can middleware.
      */
     public const ADMIN_SECTIONS = [
         'dashboard' => 'Dashboard overview',
@@ -44,17 +45,11 @@ class User extends Authenticatable
         'settings' => 'Platform Settings',
     ];
 
-    /**
-     * Canonical social/profile link fields stored on the user row.
-     */
     public const SOCIAL_FIELDS = [
         'website', 'instagram', 'twitter', 'linkedin', 'youtube',
         'facebook', 'tiktok', 'behance', 'dribbble', 'github',
     ];
 
-    /**
-     * Accepted input aliases that map to a canonical social field.
-     */
     public const SOCIAL_ALIASES = [
         'portfolio' => 'website', 'portfolio_url' => 'website', 'website_url' => 'website',
         'site' => 'website', 'url' => 'website',
@@ -68,7 +63,9 @@ class User extends Authenticatable
     protected $fillable = [
         'name', 'email', 'phone', 'password', 'role', 'admin_role', 'admin_permissions', 'craft', 'level', 'avatar',
         'kaam_count', 'rating', 'avatar_color_1', 'avatar_color_2',
-        'bio', 'location', 'pincode', 'company_name', 'company_stage', 'is_active', 'last_seen_at',
+        'bio', 'location', 'pincode', 'payout_method', 'payout_upi', 'payout_account_name',
+        'payout_account_number', 'payout_ifsc', 'payout_verified_at', 'payout_verified_by',
+        'company_name', 'company_stage', 'is_active', 'last_seen_at',
         'website', 'instagram', 'twitter', 'linkedin', 'youtube', 'facebook', 'tiktok',
         'behance', 'dribbble', 'github', 'social_links',
     ];
@@ -85,7 +82,6 @@ class User extends Authenticatable
         'admin_permissions' => 'array',
     ];
 
-    // --- Relationships ---
     public function createdCampaigns()
     {
         return $this->hasMany(Campaign::class, 'brand_id');
@@ -126,7 +122,11 @@ class User extends Authenticatable
         return $this->hasMany(PayoutRequest::class);
     }
 
-    // --- Helpers ---
+    public function payoutVerifiedBy()
+    {
+        return $this->belongsTo(User::class, 'payout_verified_by');
+    }
+
     public function isCreator(): bool
     {
         return $this->role === 'creator';
@@ -142,9 +142,6 @@ class User extends Authenticatable
         return $this->role === 'admin';
     }
 
-    /**
-     * Admins created before sub-roles existed count as super admins.
-     */
     public function adminRole(): string
     {
         return $this->admin_role ?: 'super_admin';
@@ -160,10 +157,6 @@ class User extends Authenticatable
         return $this->isAdmin() && $this->adminRole() === 'super_admin';
     }
 
-    /**
-     * Pages the super admin ticked for this admin, or null when the admin
-     * still follows the preset of their admin_role.
-     */
     public function customAdminPermissions(): ?array
     {
         $permissions = $this->admin_permissions;
@@ -172,13 +165,14 @@ class User extends Authenticatable
             return null;
         }
 
-        return array_values(array_intersect($permissions, array_keys(self::ADMIN_SECTIONS)));
+        $permissions = array_map(
+            fn ($permission) => $permission === 'payout-requests' ? 'payouts' : $permission,
+            $permissions
+        );
+
+        return array_values(array_unique(array_intersect($permissions, array_keys(self::ADMIN_SECTIONS))));
     }
 
-    /**
-     * Effective page list: a super admin sees everything, a customised admin
-     * sees exactly the ticked pages, everyone else follows their role preset.
-     */
     public function adminPermissions(): array
     {
         if (! $this->isAdmin()) {
@@ -225,18 +219,11 @@ class User extends Authenticatable
         return in_array('*', $allowed, true) || in_array($permission, $allowed, true);
     }
 
-    /**
-     * Lifetime money released to this creator by the platform.
-     */
     public function releasedEarnings(): float
     {
         return round((float) $this->earnedPayments()->where('status', 'released')->sum('net'), 2);
     }
 
-    /**
-     * Money the creator can still withdraw: released earnings minus every
-     * payout already requested, approved or paid.
-     */
     public function availableBalance(): float
     {
         return round(max(0, $this->releasedEarnings() - PayoutRequest::reservedFor($this->id)), 2);
@@ -252,9 +239,6 @@ class User extends Authenticatable
         return $this->last_seen_at && $this->last_seen_at->diffInSeconds(now()) < 60;
     }
 
-    /**
-     * True when both users share the same pincode (area).
-     */
     public function hasSamePincode(?string $pincode): bool
     {
         return $this->pincode !== null && $pincode !== null && $this->pincode === $pincode;
@@ -265,18 +249,80 @@ class User extends Authenticatable
         $this->update(['last_seen_at' => now()]);
     }
 
-    /**
-     * True once the creator has at least the minimum withdrawable balance.
-     */
     public function canRequestPayout(): bool
     {
-        return $this->isCreator() && $this->availableBalance() >= PayoutRequest::MIN_AMOUNT;
+        return $this->isCreator() && $this->hasPayoutDetails() && $this->availableBalance() >= PayoutRequest::MIN_AMOUNT;
     }
 
-    /**
-     * Normalised social/profile links, combining the dedicated columns with
-     * anything stored in the flexible social_links JSON column.
-     */
+    public function hasPayoutDetails(): bool
+    {
+        if ($this->payout_method === 'upi') {
+            return filled($this->payout_upi);
+        }
+
+        if ($this->payout_method === 'bank') {
+            return filled($this->payout_account_name)
+                && filled($this->payout_account_number)
+                && filled($this->payout_ifsc);
+        }
+
+        return false;
+    }
+
+    public function hasVerifiedPayoutDetails(): bool
+    {
+        return $this->hasPayoutDetails() && $this->payout_verified_at !== null;
+    }
+
+    public function payoutDetailsFull(): ?string
+    {
+        if (! $this->hasPayoutDetails()) {
+            return null;
+        }
+
+        if ($this->payout_method === 'upi') {
+            return 'UPI · ' . $this->payout_upi;
+        }
+
+        return 'Bank · ' . $this->payout_account_name
+            . ' · A/C ' . $this->payout_account_number
+            . ' · IFSC ' . strtoupper((string) $this->payout_ifsc);
+    }
+
+    public function payoutDetailFields(): array
+    {
+        if (! $this->hasPayoutDetails()) {
+            return [];
+        }
+
+        if ($this->payout_method === 'upi') {
+            return ['Method' => 'UPI', 'UPI ID' => $this->payout_upi];
+        }
+
+        return [
+            'Method' => 'Bank transfer',
+            'Account holder' => $this->payout_account_name,
+            'Account number' => $this->payout_account_number,
+            'IFSC' => strtoupper((string) $this->payout_ifsc),
+        ];
+    }
+
+    public function payoutSummary(): ?string
+    {
+        if (! $this->hasPayoutDetails()) {
+            return null;
+        }
+
+        if ($this->payout_method === 'upi') {
+            return 'UPI · ' . $this->payout_upi;
+        }
+
+        $account = (string) $this->payout_account_number;
+        $masked = strlen($account) > 4 ? str_repeat('•', strlen($account) - 4) . substr($account, -4) : $account;
+
+        return 'Bank · ' . $this->payout_account_name . ' · A/C ' . $masked . ' · ' . strtoupper((string) $this->payout_ifsc);
+    }
+
     public function socialAccounts(): array
     {
         $links = is_array($this->social_links) ? $this->social_links : [];
@@ -294,17 +340,11 @@ class User extends Authenticatable
         }
 
         $links = array_filter($links, fn ($value) => filled($value));
-
-        // Only canonical platforms are shown, so stray aliases never render.
         $links = array_intersect_key($links, array_flip(self::SOCIAL_FIELDS));
 
         return array_filter(array_map(fn ($value) => self::normaliseSocialUrl($value), $links));
     }
 
-    /**
-     * Make a typed handle/link safe to use as an href: strip any username
-     * prefix and add https:// when the scheme is missing.
-     */
     public static function normaliseSocialUrl(?string $value): ?string
     {
         $value = trim((string) $value);
@@ -313,7 +353,6 @@ class User extends Authenticatable
             return null;
         }
 
-        // A bare @handle is not a URL, so leave it off the profile.
         if (str_starts_with($value, '@')) {
             return null;
         }
@@ -325,9 +364,6 @@ class User extends Authenticatable
         return $value;
     }
 
-    /**
-     * Map an incoming social input to its canonical field name.
-     */
     public static function canonicalSocialField(string $key): ?string
     {
         if (in_array($key, self::SOCIAL_FIELDS, true)) {
@@ -337,10 +373,6 @@ class User extends Authenticatable
         return self::SOCIAL_ALIASES[$key] ?? null;
     }
 
-    /**
-     * Turn submitted social inputs (canonical names, aliases or a nested
-     * social_links array) into saveable model attributes.
-     */
     public static function socialDataFromInput(array $input): array
     {
         $values = [];
@@ -389,5 +421,14 @@ class User extends Authenticatable
         $data['social_links'] = $stored ?: null;
 
         return $data;
+    }
+
+    public function unreadNotificationCount(): int
+    {
+        if (! $this->id) {
+            return 0;
+        }
+
+        return (int) Notification::forUser($this->id)->unread()->count();
     }
 }

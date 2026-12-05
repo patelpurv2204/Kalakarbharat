@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Rules\ValidPincode;
+use App\Support\Pincode;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -59,7 +61,7 @@ class AuthController extends Controller
             'password' => 'required|confirmed|min:8',
             'role' => 'required|in:creator,brand',
             'craft' => 'nullable|string|max:255',
-            'pincode' => 'required|string|digits:6',
+            'pincode' => ['required', 'string', new ValidPincode(true)],
         ]);
 
         // Validate avatar only if a file was actually uploaded
@@ -76,7 +78,7 @@ class AuthController extends Controller
             'password' => Hash::make($request->password),
             'role' => $request->role,
             'craft' => $request->craft ?? null,
-            'pincode' => $request->pincode,
+            'pincode' => Pincode::normalise($request->pincode),
         ];
 
         // Handle avatar upload on registration

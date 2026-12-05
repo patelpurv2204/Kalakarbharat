@@ -17,6 +17,37 @@ use Illuminate\Support\Facades\Auth;
 class UserController extends Controller
 {
     /**
+     * Manage users: search/role filters plus the admin team every page edit
+     * in this file belongs to.
+     */
+    public function index(Request $request)
+    {
+        $request->validate([
+            'q' => 'nullable|string|max:80',
+            'role' => 'nullable|in:creator,brand,admin',
+            'status' => 'nullable|in:active,suspended',
+        ]);
+
+        $users = User::query()
+            ->when($request->filled('q'), function ($query) use ($request) {
+                $term = '%' . $request->q . '%';
+                $query->where(function ($inner) use ($term) {
+                    $inner->where('name', 'like', $term)
+                        ->orWhere('email', 'like', $term)
+                        ->orWhere('phone', 'like', $term)
+                        ->orWhere('company_name', 'like', $term);
+                });
+            })
+            ->when($request->filled('role'), fn ($query) => $query->where('role', $request->role))
+            ->when($request->filled('status'), fn ($query) => $query->where('is_active', $request->status === 'active'))
+            ->latest()
+            ->paginate(25)
+            ->withQueryString();
+
+        return view('pages.admin.manage-users', compact('users'));
+    }
+
+    /**
      * Full profile of one creator or brand: work, money and history.
      */
     public function show(User $user)
@@ -59,9 +90,6 @@ class UserController extends Controller
 
         $payoutRequests = PayoutRequest::where('user_id', $user->id)->latest()->get();
 
-        $creatorPayments = Payment::where('creator_id', $user->id)->with('campaign', 'brand')->get();
-        $brandPayments = Payment::where('brand_id', $user->id)->with('campaign', 'creator')->get();
-
         $totals = [
             'earned_released' => (float) $creatorPayments->where('status', 'released')->sum('net'),
             'earned_escrow' => (float) $creatorPayments->where('status', 'escrow')->sum('net'),
@@ -86,8 +114,9 @@ class UserController extends Controller
         ];
 
         return view('pages.admin.user-detail', compact(
-            'user', 'campaigns', 'applications', 'payments', 'milestones',
-            'deliveries', 'reviews', 'reviewsWritten', 'payoutRequests', 'totals'
+            'user', 'campaigns', 'applications', 'payments', 'creatorPayments',
+            'brandPayments', 'milestones', 'deliveries', 'reviews', 'reviewsWritten',
+            'payoutRequests', 'totals'
         ));
     }
 
@@ -98,6 +127,10 @@ class UserController extends Controller
     {
         $this->ensureSuperAdmin();
         $this->ensureNotSelf($user, 'You cannot change your own admin role.');
+
+        if ($user->isAdmin()) {
+            return back()->withErrors(['admin_role' => 'This user is already an admin.']);
+        }
 
         $request->validate([
             'admin_role' => ['required', 'in:' . implode(',', array_keys(User::ADMIN_ROLES))],

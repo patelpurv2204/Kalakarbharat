@@ -10,6 +10,7 @@
             ['My Applications', 'creator.applications', 'file'],
             ['Projects',        'creator.projects',     'activity'],
             ['Payments',        'payments',             'card'],
+            ['Withdrawals',     'creator.payouts',      'card'],
             ['Messages',        'messages',             'chat'],
         ];
         $roleLabel = 'Creator · LV ' . $user->level;
@@ -24,15 +25,28 @@
         ];
         $roleLabel = 'Startup';
     } else {
-        $links = [
-            ['Overview',     'admin.dashboard', 'home'],
-            ['Manage Users', 'admin.users',     'users'],
-            ['Campaigns',    'campaigns.index', 'box', ['campaigns.show']],
-            ['Reports',      'admin.reports',   'chart'],
-            ['Payments',     'payments',        'card'],
-            ['Support',      'messages',        'chat'],
+        // Every admin page the super admin ticked for this admin, in nav order.
+        $adminNav = [
+            ['Overview',          'admin.dashboard',       'home',     'dashboard',       []],
+            ['Manage Users',      'admin.users',           'users',    'users',           []],
+            ['Categories',        'admin.categories',      'file',     'categories',      []],
+            ['Campaigns',         'campaigns.index',       'box',      null,              ['campaigns.show']],
+            ['Reports',           'admin.reports',         'chart',    'reports',         []],
+            ['Payouts',           'admin.payouts',         'card',     'payouts',         []],
+            ['Payments',          'payments',              'card',     null,              []],
+            ['Platform Settings', 'admin.settings',        'cog',      'settings',        []],
+
         ];
-        $roleLabel = 'Admin';
+
+        $links = [];
+
+        foreach ($adminNav as [$label, $routeName, $icon, $permission, $extraRoutes]) {
+            if ($permission === null || $user->canAdmin($permission)) {
+                $links[] = [$label, $routeName, $icon, $extraRoutes];
+            }
+        }
+
+        $roleLabel = $user->adminRoleLabel();
     }
 @endphp
 
