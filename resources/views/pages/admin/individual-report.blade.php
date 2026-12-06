@@ -225,7 +225,7 @@
             <div style="display:flex;flex-direction:column;gap:8px">
                 @foreach($deliveries as $dl)
                     <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 14px;background:var(--paper-2);border-radius:10px;font-size:0.82rem">
-                        <a href="{{ asset('storage/' . $dl->file_path) }}" target="_blank" style="color:var(--violet);font-weight:600;word-break:break-all">{{ $dl->file_name }}</a>
+                        <a href="{{ route('downloads.delivery', $dl) }}" target="_blank" style="color:var(--violet);font-weight:600;word-break:break-all">{{ $dl->file_name }}</a>
                         <span style="color:var(--ink-soft)">{{ $dl->campaign->title ?? '—' }} · {{ $dl->created_at->format('M d, Y') }}</span>
                     </div>
                 @endforeach

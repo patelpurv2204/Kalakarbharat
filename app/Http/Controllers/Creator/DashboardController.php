@@ -393,15 +393,8 @@ class DashboardController extends Controller
     {
         $user = Auth::user();
 
-        // Only the creator hired for this campaign can upload here
-        $hired = Application::where('campaign_id', $campaign->id)
-            ->where('creator_id', $user->id)
-            ->where('status', 'accepted')
-            ->exists();
-
-        if (!$hired) {
-            abort(403, 'You are not the assigned creator for this kaam.');
-        }
+        // Only the creator hired for this campaign can upload here.
+        $this->authorize('upload', $campaign);
 
         $request->validate([
             'work_file' => 'required|file|max:20480|mimes:pdf,zip,rar,7z,psd,ai,eps,fig,png,jpg,jpeg,gif,webp,svg,mp4,mov,webm,mp3,wav,doc,docx,xls,xlsx,ppt,pptx,sketch,xd,txt', // up to 20MB
@@ -413,7 +406,8 @@ class DashboardController extends Controller
         \App\Models\Delivery::create([
             'campaign_id' => $campaign->id,
             'creator_id' => $user->id,
-            'file_path' => $file->store('deliveries', 'public'),
+            // Work files are private and only served through the download route.
+            'file_path' => $file->store('deliveries', 'local'),
             'file_name' => $file->getClientOriginalName(),
             'mime_type' => $file->getMimeType(),
             'file_size' => $file->getSize(),
@@ -443,14 +437,10 @@ class DashboardController extends Controller
      */
     public function deleteDelivery(\App\Models\Delivery $delivery)
     {
-        $user = Auth::user();
+        $this->authorize('delete', $delivery);
 
-        if ($delivery->creator_id !== $user->id) {
-            abort(403);
-        }
-
-        if ($delivery->file_path && Storage::disk('public')->exists($delivery->file_path)) {
-            Storage::disk('public')->delete($delivery->file_path);
+        if ($delivery->file_path && Storage::disk('local')->exists($delivery->file_path)) {
+            Storage::disk('local')->delete($delivery->file_path);
         }
         $delivery->delete();
 
@@ -466,14 +456,7 @@ class DashboardController extends Controller
 
         // The hired creator owns the campaign's milestones, even if the brand
         // created them before a creator was assigned.
-        $hiredForCampaign = Application::where('campaign_id', $milestone->campaign_id)
-            ->where('creator_id', $user->id)
-            ->where('status', 'accepted')
-            ->exists();
-
-        if ($milestone->creator_id !== $user->id && ! $hiredForCampaign) {
-            abort(403);
-        }
+        $this->authorize('update', $milestone);
 
         if ($milestone->creator_id !== $user->id) {
             $milestone->update(['creator_id' => $user->id]);
@@ -495,11 +478,11 @@ class DashboardController extends Controller
             // Handle file upload
             if ($request->hasFile('delivery_file')) {
                 // Delete old file if exists
-                if ($milestone->delivery_file && Storage::disk('public')->exists($milestone->delivery_file)) {
-                    Storage::disk('public')->delete($milestone->delivery_file);
+                if ($milestone->delivery_file && Storage::disk('local')->exists($milestone->delivery_file)) {
+                    Storage::disk('local')->delete($milestone->delivery_file);
                 }
                 $file = $request->file('delivery_file');
-                $updateData['delivery_file'] = $file->store('deliverables', 'public');
+                $updateData['delivery_file'] = $file->store('deliverables', 'local');
                 $updateData['delivery_file_name'] = $file->getClientOriginalName();
             }
         }

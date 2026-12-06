@@ -115,9 +115,7 @@ class DashboardController extends Controller
     {
         $user = Auth::user();
 
-        if ($campaign->brand_id !== $user->id) {
-            abort(403, 'Only the campaign owner can change this deadline.');
-        }
+        $this->authorize('update', $campaign);
 
         $request->validate([
             'deadline' => 'required|date|after:today',
@@ -234,9 +232,7 @@ class DashboardController extends Controller
         $user = Auth::user();
         $campaign = $application->campaign;
 
-        if ($campaign->brand_id !== $user->id) {
-            abort(403);
-        }
+        $this->authorize('update', $application);
 
         $request->validate([
             'status' => 'required|in:accepted,rejected',
@@ -331,9 +327,7 @@ class DashboardController extends Controller
     {
         $user = Auth::user();
 
-        if ($campaign->brand_id !== $user->id) {
-            abort(403);
-        }
+        $this->authorize('update', $campaign);
 
         $campaign->load('brand');
 
@@ -369,9 +363,7 @@ class DashboardController extends Controller
     {
         $user = Auth::user();
 
-        if ($campaign->brand_id !== $user->id) {
-            abort(403, 'Only the campaign owner can review this creator.');
-        }
+        $this->authorize('update', $campaign);
 
         $request->validate([
             'rating' => 'required|integer|min:1|max:5',
@@ -435,9 +427,7 @@ class DashboardController extends Controller
 
         $campaign = Campaign::findOrFail($request->campaign_id);
 
-        if ($campaign->brand_id !== $user->id) {
-            abort(403);
-        }
+        $this->authorize('update', $campaign);
 
         $maxOrder = Milestone::where('campaign_id', $request->campaign_id)->max('order') ?? 0;
 
@@ -482,9 +472,7 @@ class DashboardController extends Controller
         $user = Auth::user();
         $campaign = $milestone->campaign;
 
-        if ($campaign->brand_id !== $user->id) {
-            abort(403);
-        }
+        $this->authorize('review', $milestone);
 
         $request->validate([
             'status' => 'required|in:approved,revision',
@@ -521,12 +509,7 @@ class DashboardController extends Controller
      */
     public function deleteMilestone(Milestone $milestone)
     {
-        $user = Auth::user();
-        $campaign = $milestone->campaign;
-
-        if ($campaign->brand_id !== $user->id || $milestone->status === 'approved') {
-            abort(403);
-        }
+        $this->authorize('delete', $milestone);
 
         $milestone->delete();
 

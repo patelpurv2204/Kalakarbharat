@@ -30,9 +30,7 @@ class PaymentController extends Controller
     {
         $user = Auth::user();
 
-        if ($campaign->brand_id !== $user->id) {
-            abort(403, 'Only the campaign owner can fund it.');
-        }
+        $this->authorize('update', $campaign);
 
         if ($error = $this->gatewayConfigError()) {
             return back()->withErrors(['pay' => $error]);
@@ -143,9 +141,7 @@ class PaymentController extends Controller
     {
         $user = Auth::user();
 
-        if ($campaign->brand_id !== $user->id) {
-            abort(403, 'Only the campaign owner can pay the agreed balance.');
-        }
+        $this->authorize('update', $campaign);
 
         if (! $campaign->isFunded()) {
             return back()->withErrors(['pay' => 'Fund this kaam first — the agreed balance is collected on top of the escrow.']);
@@ -436,9 +432,7 @@ class PaymentController extends Controller
     {
         $user = Auth::user();
 
-        if ($campaign->brand_id !== $user->id) {
-            abort(403, 'Only the campaign owner can approve the work.');
-        }
+        $this->authorize('update', $campaign);
 
         $payment = $campaign->escrowPayment();
 

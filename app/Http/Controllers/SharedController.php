@@ -53,6 +53,8 @@ class SharedController extends Controller
             abort(404);
         }
 
+        $this->authorize('view', $campaign);
+
         $campaign->load('brand', 'applications.creator');
         $hasApplied = $user->isCreator() && Application::where('campaign_id', $campaign->id)
             ->where('creator_id', $user->id)->exists();
@@ -157,7 +159,7 @@ class SharedController extends Controller
                 '📎',
                 ($delivery->creator->name ?? 'The creator') . ' uploaded ' . $delivery->file_name,
                 $details ?: null,
-                asset('storage/' . $delivery->file_path)
+                route('downloads.delivery', $delivery)
             );
         }
 

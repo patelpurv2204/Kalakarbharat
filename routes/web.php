@@ -10,6 +10,7 @@ use App\Http\Controllers\AccountController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\EmailVerificationController;
+use App\Http\Controllers\DownloadController;
 use App\Http\Controllers\Creator\DashboardController as CreatorController;
 use App\Http\Controllers\Brand\DashboardController as BrandController;
 use App\Http\Controllers\Admin\DashboardController as AdminController;
@@ -65,8 +66,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/profile', [CreatorController::class, 'updateProfile'])->name('profile.update');
         Route::get('/applications', [CreatorController::class, 'applications'])->name('applications');
         Route::get('/projects', [CreatorController::class, 'projectTracker'])->name('projects');
-        Route::post('/projects/{campaign}/upload', [CreatorController::class, 'uploadWork'])->name('projects.upload');
-        Route::post('/milestones/{milestone}', [CreatorController::class, 'updateMilestone'])->name('milestones.update');
+        Route::post('/projects/{campaign}/upload', [CreatorController::class, 'uploadWork'])->middleware('throttle:10,1')->name('projects.upload');
+        Route::post('/milestones/{milestone}', [CreatorController::class, 'updateMilestone'])->middleware('throttle:20,1')->name('milestones.update');
         Route::delete('/deliveries/{delivery}', [CreatorController::class, 'deleteDelivery'])->name('deliveries.delete');
 
         // Creator wallet — withdraw released earnings (₹1,000 minimum).
@@ -165,6 +166,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/campaigns/{campaign}/apply', [SharedController::class, 'applyToCampaign'])->middleware(['throttle:10,1', 'verified'])->name('campaigns.apply');
     Route::get('/payments', [SharedController::class, 'payments'])->name('payments');
     Route::get('/payments/{payment}/invoice', [InvoiceController::class, 'invoice'])->name('payments.invoice');
+    // Private work files, streamed only to the people the policy allows.
+    Route::get('/downloads/deliveries/{delivery}', [DownloadController::class, 'delivery'])
+        ->middleware('throttle:60,1')->name('downloads.delivery');
+    Route::get('/downloads/milestones/{milestone}', [DownloadController::class, 'milestone'])
+        ->middleware('throttle:60,1')->name('downloads.milestone');
+
     Route::get('/messages', [MessageController::class, 'index'])->name('messages');
     Route::post('/messages/with/{user}', [MessageController::class, 'start'])->middleware('throttle:20,1')->name('messages.start');
     Route::post('/messages/{conversation}/send', [MessageController::class, 'send'])->middleware('throttle:30,1')->name('messages.send');

@@ -147,7 +147,7 @@
                             <p>🔗 <a href="{{ $ms->delivery_url }}" target="_blank">{{ $ms->delivery_url }}</a></p>
                             @endif
                             @if($ms->delivery_file)
-                            <p>📎 <a href="{{ asset('storage/' . $ms->delivery_file) }}" target="_blank">⬇ {{ $ms->delivery_file_name ?? 'Download file' }}</a></p>
+                            <p>📎 <a href="{{ route('downloads.milestone', $ms) }}" target="_blank">⬇ {{ $ms->delivery_file_name ?? 'Download file' }}</a></p>
                             @endif
                             @if($ms->delivery_notes)
                             <p style="margin-top:4px;color:var(--ink-soft)">{{ $ms->delivery_notes }}</p>
@@ -199,7 +199,7 @@
                             <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--paper-2);border-radius:10px;border:1px solid var(--line);flex-wrap:wrap">
                                 <span style="font-size:1.1rem">📎</span>
                                 <div style="flex:1;min-width:160px">
-                                    <a href="{{ asset('storage/' . $dl->file_path) }}" target="_blank" style="font-weight:600;font-size:0.85rem;color:var(--violet);text-decoration:none;word-break:break-all">{{ $dl->file_name }}</a>
+                                    <a href="{{ route('downloads.delivery', $dl) }}" target="_blank" style="font-weight:600;font-size:0.85rem;color:var(--violet);text-decoration:none;word-break:break-all">{{ $dl->file_name }}</a>
                                     <p style="margin:2px 0 0;font-size:0.72rem;color:var(--ink-soft)">{{ $dl->sizeHuman() }} · {{ $dl->created_at->format('M d, h:i A') }} @if($dl->seen_at) · 👁️ seen @endif</p>
                                     @if($dl->note)<p style="margin:4px 0 0;font-size:0.8rem;color:var(--ink-soft)">💬 {{ $dl->note }}</p>@endif
                                 </div>
