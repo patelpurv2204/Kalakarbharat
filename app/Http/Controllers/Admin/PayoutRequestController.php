@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Mail\PayoutApprovedMail;
+use App\Mail\PayoutPaidMail;
 use App\Models\Notification;
 use App\Models\Payment;
 use App\Models\PayoutRequest;
@@ -150,6 +152,13 @@ class PayoutRequestController extends Controller
             '✅'
         );
 
+        if ($payoutRequest->user) {
+            \App\Support\Mailer::deliver($payoutRequest->user, new PayoutApprovedMail(
+                $payoutRequest->user->name,
+                (float) $payoutRequest->amount
+            ));
+        }
+
         return back()->with('success', 'Withdrawal approved for ' . ($payoutRequest->user->name ?? 'the creator') . '.');
     }
 
@@ -185,6 +194,15 @@ class PayoutRequestController extends Controller
                 . ($request->reference ? ' Transfer reference: ' . $request->reference . '.' : ' Check your bank details.'),
             '🏦'
         );
+
+        if ($payoutRequest->user) {
+            \App\Support\Mailer::deliver($payoutRequest->user, new PayoutPaidMail(
+                $payoutRequest->user->name,
+                $net,
+                $request->reference ?: $payoutRequest->reference,
+                $tds
+            ));
+        }
 
         return back()->with('success', 'Withdrawal marked as paid' . ($tds > 0 ? ' — ₹' . number_format($tds) . ' TDS recorded.' : '.'));
     }

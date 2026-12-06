@@ -9,6 +9,7 @@ use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\MessageController;
+use App\Http\Controllers\EmailVerificationController;
 use App\Http\Controllers\Creator\DashboardController as CreatorController;
 use App\Http\Controllers\Brand\DashboardController as BrandController;
 use App\Http\Controllers\Admin\DashboardController as AdminController;
@@ -40,6 +41,15 @@ Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink'
 Route::get('/reset-password/{token}', [PasswordResetController::class, 'showResetForm'])->middleware('guest')->name('password.reset');
 Route::post('/reset-password', [PasswordResetController::class, 'resetPassword'])->middleware('guest')->middleware('throttle:5,1')->name('password.update');
 
+// --- Email verification ---
+Route::middleware('auth')->group(function () {
+    Route::get('/email/verify', [EmailVerificationController::class, 'notice'])->name('verification.notice');
+    Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
+        ->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
+    Route::post('/email/verification-notification', [EmailVerificationController::class, 'send'])
+        ->middleware('throttle:6,1')->name('verification.send');
+});
+
 // --- Razorpay Webhook (server-to-server, signature verified) ---
 Route::post('/razorpay/webhook', [PaymentController::class, 'webhook'])->name('razorpay.webhook');
 
@@ -60,7 +70,7 @@ Route::middleware('auth')->group(function () {
 
         // Creator wallet — withdraw released earnings (₹1,000 minimum).
         Route::get('/payouts', [CreatorController::class, 'payouts'])->name('payouts');
-        Route::post('/payouts', [CreatorController::class, 'requestPayout'])->name('payouts.store');
+        Route::post('/payouts', [CreatorController::class, 'requestPayout'])->middleware('verified')->name('payouts.store');
         Route::post('/payouts/method', [CreatorController::class, 'updatePayoutMethod'])->name('payouts.method');
         Route::post('/payouts/{payoutRequest}/cancel', [CreatorController::class, 'cancelPayout'])->name('payouts.cancel');
         Route::get('/payouts/{payoutRequest}/receipt', [InvoiceController::class, 'receipt'])->name('payouts.receipt');
@@ -74,8 +84,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/applicants', [BrandController::class, 'applicants'])->name('applicants');
         Route::get('/discover', [BrandController::class, 'discover'])->name('discover');
         Route::get('/campaigns', [SharedController::class, 'campaigns'])->name('campaigns');
-        Route::get('/post', [BrandController::class, 'postCampaign'])->name('post');
-        Route::post('/post', [BrandController::class, 'storeCampaign'])->name('store');
+        Route::get('/post', [BrandController::class, 'postCampaign'])->middleware('verified')->name('post');
+        Route::post('/post', [BrandController::class, 'storeCampaign'])->middleware('verified')->name('store');
         Route::post('/applications/{application}', [BrandController::class, 'updateApplication'])->name('applications.update');
         Route::get('/campaign/{campaign}/milestones', [BrandController::class, 'milestones'])->name('milestones');
         Route::post('/milestones', [BrandController::class, 'addMilestone'])->name('milestones.store');
@@ -147,7 +157,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/campaigns', [SharedController::class, 'campaigns'])->name('campaigns.index');
     Route::get('/campaigns/{campaign}', [SharedController::class, 'campaignDetail'])->name('campaigns.show');
     Route::get('/creators/{user}', [SharedController::class, 'creatorProfile'])->name('creators.show');
-    Route::post('/campaigns/{campaign}/apply', [SharedController::class, 'applyToCampaign'])->middleware('throttle:10,1')->name('campaigns.apply');
+    Route::post('/campaigns/{campaign}/apply', [SharedController::class, 'applyToCampaign'])->middleware(['throttle:10,1', 'verified'])->name('campaigns.apply');
     Route::get('/payments', [SharedController::class, 'payments'])->name('payments');
     Route::get('/payments/{payment}/invoice', [InvoiceController::class, 'invoice'])->name('payments.invoice');
     Route::get('/messages', [MessageController::class, 'index'])->name('messages');
@@ -159,10 +169,10 @@ Route::middleware('auth')->group(function () {
     Route::delete('/account', [AccountController::class, 'destroy'])->name('account.destroy');
 
     // Razorpay Payments
-    Route::get('/campaigns/{campaign}/pay', [PaymentController::class, 'createOrder'])->name('payments.order');
+    Route::get('/campaigns/{campaign}/pay', [PaymentController::class, 'createOrder'])->middleware('verified')->name('payments.order');
 
     // Collect the balance after a creator's higher proposed rate is accepted.
-    Route::get('/campaigns/{campaign}/topup', [PaymentController::class, 'createTopUpOrder'])->name('payments.topup');
+    Route::get('/campaigns/{campaign}/topup', [PaymentController::class, 'createTopUpOrder'])->middleware('verified')->name('payments.topup');
     Route::post('/payments/verify', [PaymentController::class, 'verify'])->name('payments.verify');
 
     // Notification Routes

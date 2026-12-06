@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Brand;
 
 use App\Http\Controllers\Controller;
+use App\Mail\ApplicationStatusMail;
 use App\Models\Campaign;
 use App\Models\Application;
 use App\Models\Category;
@@ -301,6 +302,14 @@ class DashboardController extends Controller
             link: '/creator/applications',
             fromUserId: $user->id
         );
+
+        if ($application->creator) {
+            \App\Support\Mailer::deliver($application->creator, new ApplicationStatusMail(
+                $application->creator->name,
+                $campaign->title,
+                $request->status === 'accepted'
+            ));
+        }
 
         $message = 'Application ' . $statusText . '.';
 

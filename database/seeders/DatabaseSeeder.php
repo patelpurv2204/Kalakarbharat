@@ -81,6 +81,9 @@ class DatabaseSeeder extends Seeder
             'avatar_color_1' => '#EF4444', 'avatar_color_2' => '#F97316',
         ]);
 
+        // Demo accounts are ready to use: treat them as email-verified.
+        User::whereNull('email_verified_at')->update(['email_verified_at' => now()]);
+
         // --- Campaigns ---
         $campaigns = [
             Campaign::create([

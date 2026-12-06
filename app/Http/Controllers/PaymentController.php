@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\CampaignFundedMail;
+use App\Mail\WorkApprovedMail;
 use App\Models\Application;
 use App\Models\Campaign;
 use App\Models\Notification;
@@ -480,6 +482,14 @@ class PaymentController extends Controller
             fromUserId: $user->id
         );
 
+        if ($payment->creator) {
+            \App\Support\Mailer::deliver($payment->creator, new WorkApprovedMail(
+                $payment->creator->name,
+                $campaign->title,
+                (float) $payment->net
+            ));
+        }
+
         foreach (User::where('role', 'admin')->get() as $admin) {
             Notification::createFor(
                 userId: $admin->id,
@@ -517,6 +527,14 @@ class PaymentController extends Controller
         // Full budget received — the kaam goes live for creators.
         if (! $campaign->isFunded()) {
             $campaign->forceFill(['funded_at' => now()])->save();
+
+            if ($campaign->brand) {
+                \App\Support\Mailer::deliver($campaign->brand, new CampaignFundedMail(
+                    $campaign->brand->name,
+                    $campaign->title,
+                    (float) $payment->amount
+                ));
+            }
         }
 
         // Notify the assigned creator, if one was already accepted.

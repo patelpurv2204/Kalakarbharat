@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\ApplicationReceivedMail;
 use App\Models\Application;
 use App\Models\Campaign;
 use App\Models\Delivery;
@@ -253,6 +254,15 @@ class SharedController extends Controller
             link: '/brand/applicants',
             fromUserId: $user->id
         );
+
+        if ($campaign->brand) {
+            \App\Support\Mailer::deliver($campaign->brand, new ApplicationReceivedMail(
+                $campaign->brand->name,
+                $user->name,
+                $campaign->title,
+                (float) ($application->proposed_budget ?? $campaign->budget)
+            ));
+        }
 
         return back()->with('success', 'Application submitted! The brand has one hour to respond.');
     }

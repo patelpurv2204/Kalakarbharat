@@ -94,6 +94,12 @@ class AuthController extends Controller
         }
 
         Auth::login($user);
+
+        // Welcome them and ask them to confirm their email before they can
+        // post, apply, fund or withdraw.
+        \App\Support\Mailer::deliver($user, new \App\Mail\WelcomeMail($user->name, $user->email, $user->isBrand()));
+        $user->sendEmailVerificationNotification();
+
         return $this->redirectByRole($user);
     }
 

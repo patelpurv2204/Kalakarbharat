@@ -2,12 +2,17 @@
 
 namespace App\Models;
 
+use App\Mail\EmailVerificationMail;
+use App\Mail\PasswordResetMail;
+use App\Support\Mailer;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\URL;
 
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
     use HasFactory, Notifiable;
 
@@ -430,5 +435,32 @@ class User extends Authenticatable
         }
 
         return (int) Notification::forUser($this->id)->unread()->count();
+    }
+
+    /**
+     * Branded verification email instead of Laravel's stock notification.
+     */
+    public function sendEmailVerificationNotification(): void
+    {
+        $url = URL::temporarySignedRoute(
+            'verification.verify',
+            now()->addMinutes(60),
+            ['id' => $this->getKey(), 'hash' => sha1($this->getEmailForVerification())]
+        );
+
+        Mailer::deliver($this, new EmailVerificationMail($this->name, $url));
+    }
+
+    /**
+     * Branded password reset email instead of Laravel's stock notification.
+     */
+    public function sendPasswordResetNotification($token): void
+    {
+        $url = url(route('password.reset', [
+            'token' => $token,
+            'email' => $this->getEmailForPasswordReset(),
+        ], false));
+
+        Mailer::deliver($this, new PasswordResetMail($this->name, $url));
     }
 }

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Creator;
 
 use App\Http\Controllers\Controller;
+use App\Mail\PayoutRequestedMail;
+use App\Mail\WorkSubmittedMail;
 use App\Models\Application;
 use App\Models\Campaign;
 use App\Models\Category;
@@ -302,6 +304,8 @@ class DashboardController extends Controller
             );
         }
 
+        \App\Support\Mailer::deliver($user, new PayoutRequestedMail($user->name, (float) $payout->amount));
+
         return back()->with('success', 'Payout request for ₹' . number_format($payout->amount) . ' submitted. The platform will process it shortly.');
     }
 
@@ -401,6 +405,10 @@ class DashboardController extends Controller
             fromUserId: $user->id
         );
 
+        if ($campaign->brand) {
+            \App\Support\Mailer::deliver($campaign->brand, new WorkSubmittedMail($campaign->brand->name, $user->name, $campaign->title));
+        }
+
         return back()->with('success', 'Work uploaded! The startup has been notified.');
     }
 
@@ -497,6 +505,10 @@ class DashboardController extends Controller
                 link: '/brand/dashboard',
                 fromUserId: $user->id
             );
+
+            if ($request->status === 'submitted' && $campaign->brand) {
+                \App\Support\Mailer::deliver($campaign->brand, new WorkSubmittedMail($campaign->brand->name, $user->name, $campaign->title));
+            }
         }
 
         return back()->with('success', 'Milestone updated!');

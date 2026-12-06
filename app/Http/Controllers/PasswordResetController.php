@@ -31,7 +31,7 @@ class PasswordResetController extends Controller
         );
 
         return $status === Password::RESET_LINK_SENT
-            ? back()->with('status', 'Password reset link sent to your email. (Check storage/logs/laravel.log — mailer is set to log for local dev.)')
+            ? back()->with('status', 'If that email has an account, a password reset link is on its way. Check your inbox and spam folder.')
             : back()->withErrors(['email' => __($status)]);
     }
 
