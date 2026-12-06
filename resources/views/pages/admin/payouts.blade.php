@@ -159,7 +159,7 @@
                     </td>
                     <td style="font-weight:700">{{ $rupees($payout->amount) }}</td>
                     <td>
-                        @include('pages.admin.partials.payout-destination', ['fields' => $payout->destinationFieldsForAdmin(), 'empty' => 'No payout details'])
+                        @include('pages.admin.partials.payout-destination', ['fields' => $payout->destinationFieldsForAdmin(), 'empty' => 'No payout details', 'kycStatus' => $payout->user?->kycStatusLabel()])
                         @if($payout->user && ! $payout->user->hasVerifiedPayoutDetails())
                             <div style="margin-top:4px"><span class="badge badge-warning">Unverified</span></div>
                         @endif
@@ -204,7 +204,7 @@
                         <a href="{{ route('admin.users.show', $payout->user_id) }}" style="font-weight:600;color:var(--violet);text-decoration:none">{{ $payout->user->name ?? 'Creator' }}</a>
                     </td>
                     <td style="font-weight:700">{{ $rupees($payout->amount) }}</td>
-                    <td>@include('pages.admin.partials.payout-destination', ['fields' => $payout->destinationFieldsForAdmin(), 'empty' => '—'])</td>
+                    <td>@include('pages.admin.partials.payout-destination', ['fields' => $payout->destinationFieldsForAdmin(), 'empty' => '—', 'kycStatus' => $payout->user?->kycStatusLabel()])</td>
                     <td style="font-size:0.8rem">{{ $payout->processed_at?->format('M d, Y') ?? '—' }}</td>
                     <td>
                         <form method="POST" action="{{ route('admin.payout-requests.paid', $payout) }}" style="display:flex;gap:6px;flex-wrap:wrap">
@@ -236,7 +236,7 @@
                         <a href="{{ route('admin.users.show', $payout->user_id) }}" style="color:var(--violet);text-decoration:none;font-weight:600">{{ $payout->user->name ?? 'Creator' }}</a>
                         <div style="margin-top:3px"><span class="badge badge-{{ $payout->statusBadge() }}">{{ $payout->statusLabel() }}</span></div>
                     </td>
-                    <td class="po-cell">@include('pages.admin.partials.payout-destination', ['fields' => $payout->destinationFieldsForAdmin(), 'empty' => '—'])</td>
+                    <td class="po-cell">@include('pages.admin.partials.payout-destination', ['fields' => $payout->destinationFieldsForAdmin(), 'empty' => '—', 'kycStatus' => $payout->user?->kycStatusLabel()])</td>
                     <td class="po-cell">
                         <div class="po-money">{{ $payout->status === 'paid' ? $rupees($payout->paidNet()) : $rupees($payout->amount) }}</div>
                         <div class="po-sub">

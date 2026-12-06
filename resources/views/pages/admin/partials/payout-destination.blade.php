@@ -9,5 +9,11 @@
                 <dd>{{ $value }}</dd>
             </div>
         @endforeach
+        @if(filled($kycStatus ?? null))
+            <div class="pay-to-row">
+                <dt>KYC</dt>
+                <dd>{{ $kycStatus }}</dd>
+            </div>
+        @endif
     </dl>
 @endif

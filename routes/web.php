@@ -16,6 +16,7 @@ use App\Http\Controllers\Admin\DashboardController as AdminController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\PayoutRequestController;
+use App\Http\Controllers\Admin\KycController;
 use Illuminate\Support\Facades\Route;
 
 // --- Public Landing Pages ---
@@ -136,6 +137,10 @@ Route::middleware('auth')->group(function () {
         Route::post('/categories', [CategoryController::class, 'store'])->middleware('admin.can:categories')->name('categories.store');
         Route::post('/categories/{category}/toggle', [CategoryController::class, 'toggle'])->middleware('admin.can:categories')->name('categories.toggle');
         Route::delete('/categories/{category}', [CategoryController::class, 'destroy'])->middleware('admin.can:categories')->name('categories.destroy');
+
+        // Check creator bank/UPI details before the first transfer.
+        Route::get('/kyc', [KycController::class, 'index'])->middleware('admin.can:kyc')->name('kyc');
+        Route::post('/kyc/{user}', [KycController::class, 'update'])->middleware('admin.can:kyc')->name('kyc.update');
 
         // Money desk: escrow releases and creator withdrawals in one place.
         Route::get('/payouts', [PayoutRequestController::class, 'index'])->middleware('admin.can:payouts')->name('payouts');

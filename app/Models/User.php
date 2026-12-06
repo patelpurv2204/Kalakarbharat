@@ -31,8 +31,8 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     public const ADMIN_PERMISSIONS = [
         'super_admin' => ['*'],
-        'manager' => ['dashboard', 'users', 'user-details', 'categories', 'reports'],
-        'finance' => ['dashboard', 'users', 'user-details', 'payouts', 'payout-requests', 'reports'],
+        'manager' => ['dashboard', 'users', 'user-details', 'categories', 'reports', 'kyc'],
+        'finance' => ['dashboard', 'users', 'user-details', 'payouts', 'payout-requests', 'reports', 'kyc'],
         'support' => ['dashboard', 'users', 'user-details', 'reports'],
     ];
 
@@ -47,6 +47,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'reports' => 'Reports & Individual Reports',
         'payouts' => 'Escrow Payouts',
         'payout-requests' => 'Payout Requests',
+        'kyc' => 'KYC Review',
         'settings' => 'Platform Settings',
     ];
 
@@ -69,7 +70,8 @@ class User extends Authenticatable implements MustVerifyEmail
         'name', 'email', 'phone', 'password', 'role', 'admin_role', 'admin_permissions', 'craft', 'level', 'avatar',
         'kaam_count', 'rating', 'avatar_color_1', 'avatar_color_2',
         'bio', 'location', 'pincode', 'payout_method', 'payout_upi', 'payout_account_name',
-        'payout_account_number', 'payout_ifsc', 'payout_verified_at', 'payout_verified_by',
+        'payout_account_number', 'payout_ifsc', 'pan', 'kyc_status', 'kyc_note',
+        'payout_verified_at', 'payout_verified_by',
         'company_name', 'company_stage', 'is_active', 'last_seen_at',
         'website', 'instagram', 'twitter', 'linkedin', 'youtube', 'facebook', 'tiktok',
         'behance', 'dribbble', 'github', 'social_links',
@@ -85,6 +87,9 @@ class User extends Authenticatable implements MustVerifyEmail
         'last_seen_at' => 'datetime',
         'social_links' => 'array',
         'admin_permissions' => 'array',
+        'payout_account_number' => \App\Casts\EncryptedOrPlain::class,
+        'pan' => \App\Casts\EncryptedOrPlain::class,
+        'kyc_reviewed_at' => 'datetime',
     ];
 
     public function createdCampaigns()
@@ -130,6 +135,31 @@ class User extends Authenticatable implements MustVerifyEmail
     public function payoutVerifiedBy()
     {
         return $this->belongsTo(User::class, 'payout_verified_by');
+    }
+
+    public function kycReviewedBy()
+    {
+        return $this->belongsTo(User::class, 'kyc_reviewed_by');
+    }
+
+    public function kycStatusLabel(): string
+    {
+        return match ($this->kyc_status) {
+            'submitted' => 'Submitted',
+            'verified' => 'Verified',
+            'rejected' => 'Rejected',
+            default => 'Not submitted',
+        };
+    }
+
+    public function kycBadge(): string
+    {
+        return match ($this->kyc_status) {
+            'verified' => 'success',
+            'rejected' => 'danger',
+            'submitted' => 'warning',
+            default => 'muted',
+        };
     }
 
     public function isCreator(): bool

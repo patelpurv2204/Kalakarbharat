@@ -190,23 +190,49 @@ class DashboardController extends Controller
             'payout_account_name' => ['nullable', 'required_if:payout_method,bank', 'string', 'max:120'],
             'payout_account_number' => ['nullable', 'required_if:payout_method,bank', 'digits_between:9,18'],
             'payout_ifsc' => ['nullable', 'required_if:payout_method,bank', 'string', 'regex:/^[A-Za-z]{4}0[A-Za-z0-9]{6}$/'],
+            'pan' => ['nullable', 'string', 'regex:/^[A-Za-z]{5}[0-9]{4}[A-Za-z]$/'],
         ], [
             'payout_upi.regex' => 'Enter a valid UPI ID, for example name@bank.',
             'payout_ifsc.regex' => 'Enter a valid 11-character IFSC code, for example HDFC0001234.',
             'payout_account_number.digits_between' => 'The account number should be 9 to 18 digits.',
+            'pan.regex' => 'Enter a valid PAN, for example ABCDE1234F.',
         ]);
 
         $isUpi = $validated['payout_method'] === 'upi';
+        $pan = filled($validated['pan'] ?? null) ? strtoupper($validated['pan']) : null;
 
-        $user->update([
+        $details = [
             'payout_method' => $validated['payout_method'],
             'payout_upi' => $isUpi ? $validated['payout_upi'] : null,
             'payout_account_name' => $isUpi ? null : $validated['payout_account_name'],
             'payout_account_number' => $isUpi ? null : $validated['payout_account_number'],
             'payout_ifsc' => $isUpi ? null : strtoupper($validated['payout_ifsc']),
-        ]);
+            'pan' => $pan,
+        ];
 
-        return back()->with('success', 'Payout details saved. You can request a withdrawal now.');
+        // Changing where the money goes invalidates the platform's earlier
+        // check, so the new destination starts as submitted for review.
+        $changed = $user->payout_method !== $details['payout_method']
+            || $user->payout_upi !== $details['payout_upi']
+            || $user->payout_account_name !== $details['payout_account_name']
+            || (string) $user->payout_account_number !== (string) $details['payout_account_number']
+            || strtoupper((string) $user->payout_ifsc) !== (string) $details['payout_ifsc']
+            || $user->pan !== $pan;
+
+        if ($changed) {
+            $details = array_merge($details, [
+                'payout_verified_at' => null,
+                'payout_verified_by' => null,
+                'kyc_status' => 'submitted',
+                'kyc_note' => null,
+            ]);
+        }
+
+        $user->update($details);
+
+        return back()->with('success', $changed
+            ? 'Payout details saved and sent to the platform for verification.'
+            : 'Payout details saved. You can request a withdrawal now.');
     }
 
     /**

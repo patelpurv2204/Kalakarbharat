@@ -32,6 +32,7 @@
             ['Categories',        'admin.categories',      'file',     'categories',      []],
             ['Campaigns',         'campaigns.index',       'box',      null,              ['campaigns.show']],
             ['Reports',           'admin.reports',         'chart',    'reports',         []],
+            ['KYC Review',        'admin.kyc',             'user',     'kyc',             []],
             ['Payouts',           'admin.payouts',         'card',     'payouts',         []],
             ['Payments',          'payments',              'card',     null,              []],
             ['Platform Settings', 'admin.settings',        'cog',      'settings',        []],

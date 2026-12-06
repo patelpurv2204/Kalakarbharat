@@ -91,6 +91,21 @@
             </div>
         </div>
 
+        <div style="margin-bottom:16px">
+            <label for="pan" style="display:block;font-size:0.82rem;font-weight:600;margin-bottom:6px">PAN (optional, for TDS)</label>
+            <input type="text" id="pan" name="pan" value="{{ old('pan', $user->pan) }}"
+                maxlength="10" placeholder="ABCDE1234F" style="width:100%;max-width:260px;padding:12px 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper-2);font-size:0.9rem;text-transform:uppercase">
+            <p style="font-size:0.74rem;color:var(--ink-soft);margin:6px 0 0">Encrypted at rest. Only the platform's payments team can see it.</p>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;font-size:0.8rem;color:var(--ink-soft)">
+            <span>KYC status:</span>
+            <span class="badge badge-{{ $user->kycBadge() }}">{{ $user->kycStatusLabel() }}</span>
+            @if($user->kyc_note)
+                <span>· {{ $user->kyc_note }}</span>
+            @endif
+        </div>
+
         <button type="submit" class="btn btn-outline">Save payout details</button>
     </form>
 </div>
