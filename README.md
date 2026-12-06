@@ -1,59 +1,160 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Kalakar Bharat
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A Laravel 12 marketplace where **brands** post kaam (creative briefs), **creators** apply and deliver,
+and the **platform** holds the budget in escrow and releases it after the brand approves the work.
+Money moves through Razorpay; withdrawals are paid out manually by the platform team.
 
-## About Laravel
+## Stack
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- PHP 8.2 · Laravel 12 · Blade + Tailwind 4 / hand-written dashboard CSS
+- MySQL (MariaDB works) · database queue, cache and sessions
+- Razorpay Orders + webhook (escrow funding, top-ups)
+- PHPUnit feature tests on SQLite in memory
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Roles & permissions
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+| Role | What they do |
+| --- | --- |
+| **Creator** | Build a public card, browse funded kaam, apply, deliver milestones/files, message the brand, request withdrawals |
+| **Brand** | Post kaam, fund it, review proposals, hire one creator, manage milestones, approve work, review the creator |
+| **Admin** | Dashboard, users, reports, categories, escrow payouts, payout requests, KYC review, settings |
 
-## Learning Laravel
+Admins have an `admin_role` (`super_admin`, `manager`, `finance`, `support`) plus optional per-page
+overrides set by a super admin. Every admin route is gated by `admin.can:<section>`.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+## Main flows
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+1. **Post → fund → hire.** A brand posts a kaam (unfunded kaam is invisible to creators), pays the
+   budget through Razorpay, then reviews proposals. The first proposal holds the kaam for one hour.
+   Accepting a creator opens a conversation and can require a top-up when the agreed rate exceeds the
+   funded budget.
+2. **Deliver → approve → release.** The creator updates milestones and uploads work (private storage).
+   The brand approves the finished work; the platform releases escrow, which credits the creator.
+3. **Withdraw.** A creator saves verified UPI/bank details, requests at least ₹1,000, and the platform
+   approves and marks it paid with a UTR reference and TDS.
+4. **Messaging.** One thread per brand/creator/campaign, opened automatically on hire. Participants only;
+   admins with `user-details` may read but never write. Unread counts appear in the sidebar.
+5. **Notifications.** In-app bell + page, per-event preferences (in-app/email), optional daily digest.
 
-## Laravel Sponsors
+## Local setup
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+```bash
+composer install
+cp .env.example .env            # remove the leading [TEMPLATE] line if your editor keeps it
+php artisan key:generate
+# create the database named in .env, then:
+php artisan migrate --seed
+npm install && npm run build
+php artisan serve --host=127.0.0.1 --port=8000
+```
 
-### Premium Partners
+Seeded logins (password `password`): `admin@example.com`, `finleap@example.com` (brand),
+`codecraft@example.com` (brand), `priya@example.com` / `ritu@example.com` (creators).
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+Local mail uses `MAIL_MAILER=log`, so verification, reset and notification emails are written to
+`storage/logs/laravel.log`. **Email verification is required** for posting kaam, applying, funding and
+withdrawals — seeded accounts are pre-verified.
 
-## Contributing
+## Environment variables
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+See `.env.example` for the full annotated list. The ones that matter:
 
-## Code of Conduct
+| Key | Purpose |
+| --- | --- |
+| `APP_URL` | Used in signed verification links, emails and redirects |
+| `DB_*` | MySQL connection |
+| `QUEUE_CONNECTION=database` | Queued mail and digest jobs |
+| `MAIL_*` | SMTP in production; `log` locally |
+| `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` | Live/test API keys |
+| `RAZORPAY_WEBHOOK_SECRET` | HMAC secret for `/razorpay/webhook` |
+| `RAZORPAY_FEE_PERCENT` | Platform commission (default 20%) |
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Razorpay setup
 
-## Security Vulnerabilities
+1. Create keys in Razorpay → Settings → API Keys and put them in `.env`.
+2. Add the webhook `https://your-domain/razorpay/webhook` with the `payment.captured` event and copy
+   its secret to `RAZORPAY_WEBHOOK_SECRET`.
+3. Run `php artisan razorpay:check` to verify keys and reachability.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Queue & scheduler
 
-## License
+All mail is queued. Run a worker in production:
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```bash
+php artisan queue:work --tries=3 --timeout=90
+```
+
+Scheduled work (`routes/console.php`):
+
+| Command | Cadence | What it does |
+| --- | --- | --- |
+| `campaigns:expire-claims` | every 5 min | reopens kaam whose one-hour proposal window lapsed |
+| `campaigns:deadline-reminders --days=3` | daily 09:00 | warns brand + creator about close deadlines |
+| `notifications:digest` | daily 08:00 | one email summary for people who opted in |
+| `campaigns:cleanup --days=30` | daily 02:00 | closes kaam that was never funded |
+
+One cron entry drives all of it:
+
+```
+* * * * * cd /path/to/kalakar-laravel && php artisan schedule:run >> /dev/null 2>&1
+```
+
+## Private files
+
+Delivery and milestone uploads are stored on the private `local` disk and streamed through
+`/downloads/deliveries/{id}` and `/downloads/milestones/{id}`. Only the uploading creator, the brand
+running the kaam and permitted admins can download. Avatars stay public.
+
+Existing installs should move old public files once:
+
+```bash
+php artisan files:privatise --dry-run
+php artisan files:privatise
+```
+
+## Payout details & KYC
+
+Creators save UPI or bank details plus an optional PAN. Bank account numbers and PANs are encrypted at
+rest; screens show masked numbers except on the admin payout/KYC screens. Saving or changing details
+resets verification and marks the profile `submitted`. Admins with the **KYC Review** permission verify
+or reject with a note.
+
+## Testing
+
+```bash
+php artisan test
+vendor/bin/pint
+```
+
+Feature tests cover funding/escrow, messaging, verification, KYC, private downloads, scheduler commands,
+notification preferences, digests, reviews, payouts and password reset. CI runs the suite on SQLite via
+`.github/workflows/tests.yml`.
+
+## Docker
+
+```bash
+cp .env.example .env && php artisan key:generate   # once, to create APP_KEY
+docker compose up --build
+```
+
+`app` (port 8000), `mysql`, `queue` and `scheduler` use the same image; storage is a shared volume.
+Migrations run when the app container starts. For real deployments read
+[`docs/PRODUCTION_CHECKLIST.md`](docs/PRODUCTION_CHECKLIST.md).
+
+## Project layout
+
+```
+app/Http/Controllers/{Admin,Brand,Creator}  role dashboards and money desk
+app/Http/Controllers/                       shared flows, auth, messaging, uploads, downloads
+app/Models/                                 Campaign, Application, Payment, PayoutRequest, Notification…
+app/Policies/                               campaign, application, milestone, delivery, conversation access
+app/Mail/                                   queued transactional mail
+app/Console/Commands/                       scheduled jobs and one-off maintenance
+resources/views/pages/                      Blade screens per role
+routes/web.php · routes/console.php         HTTP routes and the schedule
+```
+
+## Not included
+
+Refunds, escrow returns, chargebacks and disputes are intentionally out of scope. Escrow money is only
+released to the creator after the brand approves the work.
