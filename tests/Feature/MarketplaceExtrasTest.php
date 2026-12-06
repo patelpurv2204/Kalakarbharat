@@ -135,8 +135,7 @@ class MarketplaceExtrasTest extends TestCase
         $payout->refresh();
         $this->assertSame('paid', $payout->status);
         $this->assertSame('UTR123456', $payout->reference);
-        $this->assertSame(3500.0, (float) $payout->tds_amount);
-        $this->assertSame(31500.0, (float) $payout->net_amount);
+        $this->assertSame(35000.0, (float) $payout->amount);
         $this->assertTrue(Notification::where('user_id', $creator->id)->where('type', 'payment')->exists());
     }
 

@@ -12,7 +12,6 @@ use App\Models\User;
 use App\Services\EscrowService;
 use App\Support\Mailer;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 
 /**
@@ -21,7 +20,7 @@ use Illuminate\Support\Facades\Auth;
  *  1. Escrow release — the brand approved the work, so the held money goes to
  *     the creator.
  *  2. Creator withdrawals — verify the destination, approve, pay and record
- *     the transfer reference plus TDS.
+ *     the transfer reference. The creator receives the full amount.
  */
 class PayoutRequestController extends Controller
 {
@@ -60,7 +59,6 @@ class PayoutRequestController extends Controller
             'paid_amount' => round((float) PayoutRequest::where('status', 'paid')->sum('amount'), 2),
             'paid_count' => PayoutRequest::where('status', 'paid')->count(),
             'escrow_held' => round((float) Payment::where('status', 'escrow')->sum('amount'), 2),
-            'tds_collected' => round((float) PayoutRequest::where('status', 'paid')->sum('tds_amount'), 2),
             'unverified_count' => $pendingVerification->count(),
         ];
 
@@ -174,13 +172,10 @@ class PayoutRequestController extends Controller
             'reference' => 'nullable|string|max:120',
         ]);
 
-        $tds = $this->tdsFor($payoutRequest);
-        $net = round((float) $payoutRequest->amount - $tds, 2);
+        $amount = (float) $payoutRequest->amount;
 
         $payoutRequest->update([
             'status' => 'paid',
-            'tds_amount' => $tds,
-            'net_amount' => $net,
             'admin_note' => $request->admin_note ?: $payoutRequest->admin_note,
             'reference' => $request->reference ?: $payoutRequest->reference,
             'processed_by' => Auth::id(),
@@ -190,8 +185,7 @@ class PayoutRequestController extends Controller
         $this->notify(
             $payoutRequest,
             'Withdrawal sent',
-            '₹'.number_format($net).' has been sent to you.'
-                .($tds > 0 ? ' (₹'.number_format($tds).' TDS deducted under section 194J.)' : '')
+            '₹'.number_format($amount).' has been sent to you.'
                 .($request->reference ? ' Transfer reference: '.$request->reference.'.' : ' Check your bank details.'),
             '🏦'
         );
@@ -199,13 +193,12 @@ class PayoutRequestController extends Controller
         if ($payoutRequest->user) {
             Mailer::deliver($payoutRequest->user, new PayoutPaidMail(
                 $payoutRequest->user->name,
-                $net,
-                $request->reference ?: $payoutRequest->reference,
-                $tds
+                $amount,
+                $request->reference ?: $payoutRequest->reference
             ));
         }
 
-        return back()->with('success', 'Withdrawal marked as paid'.($tds > 0 ? ' — ₹'.number_format($tds).' TDS recorded.' : '.'));
+        return back()->with('success', 'Withdrawal marked as paid.');
     }
 
     public function reject(Request $request, PayoutRequest $payoutRequest)
@@ -232,30 +225,6 @@ class PayoutRequestController extends Controller
         );
 
         return back()->with('success', 'Withdrawal request rejected.');
-    }
-
-    /**
-     * Section 194J: 10% TDS once a creator crosses ₹30,000 in a financial year.
-     */
-    private function tdsFor(PayoutRequest $payoutRequest): float
-    {
-        $creator = $payoutRequest->user;
-
-        if (! $creator) {
-            return 0.0;
-        }
-
-        $year = now()->month >= 4 ? now()->year : now()->year - 1;
-        $financialYearStart = Carbon::create($year, 4, 1)->startOfDay();
-
-        $alreadyPaid = (float) PayoutRequest::where('user_id', $creator->id)
-            ->where('status', 'paid')
-            ->where('processed_at', '>=', $financialYearStart)
-            ->sum('amount');
-
-        $total = $alreadyPaid + (float) $payoutRequest->amount;
-
-        return $total > 30000 ? round((float) $payoutRequest->amount * 0.10, 2) : 0.0;
     }
 
     private function notify(PayoutRequest $payoutRequest, string $title, string $body, string $icon): void

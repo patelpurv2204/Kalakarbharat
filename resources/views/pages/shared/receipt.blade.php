@@ -1,7 +1,6 @@
 @php
     $rupees = fn ($n) => '₹' . number_format((float) $n, 2);
-    $tds = (float) $payoutRequest->tds_amount;
-    $net = $payoutRequest->paidNet();
+    $amount = (float) $payoutRequest->amount;
 @endphp
 <!DOCTYPE html>
 <html lang="en">
@@ -52,12 +51,8 @@
                 <td class="num">{{ $payoutRequest->payout_details ?: '—' }}</td>
             </tr>
             <tr>
-                <td>Gross withdrawal</td>
-                <td class="num">{{ $rupees($payoutRequest->amount) }}</td>
-            </tr>
-            <tr>
-                <td>TDS deducted (section 194J)</td>
-                <td class="num">− {{ $rupees($tds) }}</td>
+                <td>Withdrawal amount</td>
+                <td class="num">{{ $rupees($amount) }}</td>
             </tr>
             <tr>
                 <td>Transfer reference</td>
@@ -75,13 +70,13 @@
 
         <div class="total">
             <span>Amount transferred</span>
-            <span>{{ $rupees($net) }}</span>
+            <span>{{ $rupees($amount) }}</span>
         </div>
 
         <p class="note">
-            TDS is deducted at 10% once a creator's withdrawals cross ₹30,000 in a financial year.
-            Keep this receipt for your income-tax records. Platform fees on the original kaam were
-            charged to the brand, not to you.
+            The full requested amount is transferred — no deductions are made from creator withdrawals.
+            Keep this receipt for your records. Platform fees on the original kaam were charged to the
+            brand, not to you.
         </p>
     </div>
 

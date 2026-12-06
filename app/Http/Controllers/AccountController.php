@@ -45,7 +45,7 @@ class AccountController extends Controller
             'payments_spent' => Payment::where('brand_id', $user->id)
                 ->get(['id', 'campaign_id', 'amount', 'fee', 'net', 'status', 'created_at']),
             'withdrawals' => PayoutRequest::where('user_id', $user->id)
-                ->get(['id', 'amount', 'tds_amount', 'net_amount', 'status', 'reference', 'created_at', 'processed_at']),
+                ->get(['id', 'amount', 'status', 'reference', 'created_at', 'processed_at']),
             'reviews_received' => Review::where('creator_id', $user->id)
                 ->get(['id', 'campaign_id', 'rating', 'comment', 'created_at']),
             'reviews_written' => Review::where('brand_id', $user->id)

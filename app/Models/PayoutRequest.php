@@ -13,14 +13,12 @@ class PayoutRequest extends Model
     public const MIN_AMOUNT = 1000;
 
     protected $fillable = [
-        'user_id', 'amount', 'tds_amount', 'net_amount', 'status', 'note',
+        'user_id', 'amount', 'status', 'note',
         'payout_details', 'admin_note', 'reference', 'processed_by', 'processed_at',
     ];
 
     protected $casts = [
         'amount' => 'decimal:2',
-        'tds_amount' => 'decimal:2',
-        'net_amount' => 'decimal:2',
         'processed_at' => 'datetime',
     ];
 
@@ -47,14 +45,6 @@ class PayoutRequest extends Model
         }
 
         return $this->payout_details ? ['Requested with' => $this->payout_details] : [];
-    }
-
-    /**
-     * What actually reached the creator's bank after TDS.
-     */
-    public function paidNet(): float
-    {
-        return round((float) ($this->net_amount ?? $this->amount), 2);
     }
 
     public function user()

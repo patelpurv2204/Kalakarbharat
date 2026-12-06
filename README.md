@@ -31,7 +31,7 @@ overrides set by a super admin. Every admin route is gated by `admin.can:<sectio
 2. **Deliver → approve → release.** The creator updates milestones and uploads work (private storage).
    The brand approves the finished work; the platform releases escrow, which credits the creator.
 3. **Withdraw.** A creator saves verified UPI/bank details, requests at least ₹1,000, and the platform
-   approves and marks it paid with a UTR reference and TDS.
+   approves and marks it paid with a UTR reference. Creators receive the full requested amount.
 4. **Messaging.** One thread per brand/creator/campaign, opened automatically on hire. Participants only;
    admins with `user-details` may read but never write. Unread counts appear in the sidebar.
 5. **Notifications.** In-app bell + page, per-event preferences (in-app/email), optional daily digest.

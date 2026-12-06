@@ -32,7 +32,7 @@
         <h2>Payouts &amp; withdrawals</h2>
         <p>
             Release brand-approved escrow, then verify, approve and pay creator withdrawals.
-            TDS collected this year: <strong>{{ $rupees($stats['tds_collected']) }}</strong>.
+            Creators receive the full amount they request.
         </p>
     </div>
     <a href="{{ route('admin.reports') }}" class="btn btn-outline">Money report</a>
@@ -192,7 +192,7 @@
 <div class="card" style="margin-bottom:24px">
     <div class="card-header"><h3 class="card-title">Approved — ready to transfer ({{ $approved->count() }})</h3></div>
     <p style="font-size:0.82rem;color:var(--ink-soft);margin:0 0 14px">
-        TDS of 10% is recorded automatically once a creator crosses ₹30,000 paid in this financial year.
+        Transfer exactly the requested amount — nothing is deducted from the creator.
     </p>
     <div class="table-wrap">
         <table>
@@ -238,14 +238,8 @@
                     </td>
                     <td class="po-cell">@include('pages.admin.partials.payout-destination', ['fields' => $payout->destinationFieldsForAdmin(), 'empty' => '—', 'kycStatus' => $payout->user?->kycStatusLabel()])</td>
                     <td class="po-cell">
-                        <div class="po-money">{{ $payout->status === 'paid' ? $rupees($payout->paidNet()) : $rupees($payout->amount) }}</div>
-                        <div class="po-sub">
-                            @if((float) $payout->tds_amount > 0)
-                                Gross {{ $rupees($payout->amount) }} · TDS − {{ $rupees($payout->tds_amount) }}
-                            @else
-                                No TDS
-                            @endif
-                        </div>
+                        <div class="po-money">{{ $rupees($payout->amount) }}</div>
+                        <div class="po-sub">{{ $payout->status === 'paid' ? 'Paid in full' : 'Awaiting transfer' }}</div>
                     </td>
                     <td class="po-cell">
                         <div style="font-size:0.78rem">{{ $payout->reference ?: '—' }}</div>

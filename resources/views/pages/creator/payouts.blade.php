@@ -92,7 +92,7 @@
         </div>
 
         <div style="margin-bottom:16px">
-            <label for="pan" style="display:block;font-size:0.82rem;font-weight:600;margin-bottom:6px">PAN (optional, for TDS)</label>
+            <label for="pan" style="display:block;font-size:0.82rem;font-weight:600;margin-bottom:6px">PAN (optional, for KYC)</label>
             <input type="text" id="pan" name="pan" value="{{ old('pan', $user->pan) }}"
                 maxlength="10" placeholder="ABCDE1234F" style="width:100%;max-width:260px;padding:12px 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper-2);font-size:0.9rem;text-transform:uppercase">
             <p style="font-size:0.74rem;color:var(--ink-soft);margin:6px 0 0">Encrypted at rest. Only the platform's payments team can see it.</p>
@@ -168,14 +168,13 @@
     <div class="card-header"><h3 class="card-title">Your withdrawal requests</h3></div>
     <div class="table-wrap">
         <table>
-            <thead><tr><th>Requested</th><th>Amount</th><th>TDS</th><th>Net paid</th><th>Status</th><th>Paid to</th><th>Reference / note</th><th>Processed</th><th></th></tr></thead>
+            <thead><tr><th>Requested</th><th>Amount</th><th>Paid</th><th>Status</th><th>Paid to</th><th>Reference / note</th><th>Processed</th><th></th></tr></thead>
             <tbody>
             @forelse($requests as $payout)
                 <tr>
                     <td style="font-size:0.82rem">{{ $payout->created_at->format('M d, Y') }}</td>
                     <td style="font-weight:600">₹{{ number_format((float) $payout->amount) }}</td>
-                    <td style="font-size:0.8rem;color:var(--ink-soft)">{{ (float) $payout->tds_amount > 0 ? '− ₹' . number_format((float) $payout->tds_amount) : '—' }}</td>
-                    <td style="font-weight:600">{{ $payout->status === 'paid' ? '₹' . number_format($payout->paidNet()) : '—' }}</td>
+                    <td style="font-weight:600">{{ $payout->status === 'paid' ? '₹' . number_format((float) $payout->amount) : '—' }}</td>
                     <td><span class="badge badge-{{ $payout->statusBadge() }}">{{ $payout->statusLabel() }}</span></td>
                     <td style="font-size:0.78rem;color:var(--ink-soft)">{{ $payout->payout_details ?: '—' }}</td>
                     <td style="font-size:0.78rem;color:var(--ink-soft)">
@@ -192,7 +191,7 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="9" style="text-align:center;color:var(--ink-soft);padding:32px">No withdrawal requests yet.</td></tr>
+                <tr><td colspan="8" style="text-align:center;color:var(--ink-soft);padding:32px">No withdrawal requests yet.</td></tr>
             @endforelse
             </tbody>
         </table>
