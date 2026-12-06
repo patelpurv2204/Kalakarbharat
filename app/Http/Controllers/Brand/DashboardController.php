@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Campaign;
 use App\Models\Application;
 use App\Models\Category;
+use App\Models\Conversation;
 use App\Models\Milestone;
 use App\Models\Notification;
 use App\Models\Review;
@@ -278,6 +279,10 @@ class DashboardController extends Controller
             if ($campaign->status === 'open') {
                 $campaign->update(['status' => 'in-progress']);
             }
+
+            // Hiring opens the thread between the brand and the creator so
+            // they can talk about the kaam from day one.
+            Conversation::between($campaign->brand_id, $application->creator_id, $campaign->id);
         } elseif ($campaign->claimed_by === $application->creator_id && $campaign->status === 'open') {
             // Rejecting the only applicant frees the campaign again.
             $campaign->forceFill(['claimed_by' => null, 'claimed_at' => null])->save();

@@ -48,6 +48,15 @@
 
         $roleLabel = $user->adminRoleLabel();
     }
+
+    // Unread messages across every thread, shown on the Messages link.
+    $unreadMessages = $user->id
+        ? \App\Models\Message::query()
+            ->where('is_read', false)
+            ->where('sender_id', '!=', $user->id)
+            ->whereHas('conversation.participants', fn ($query) => $query->where('users.id', $user->id))
+            ->count()
+        : 0;
 @endphp
 
 <aside class="sidebar">
@@ -60,6 +69,9 @@
         @foreach($links as $link)
             <a href="{{ route($link[1]) }}" class="nav-link {{ request()->routeIs($link[1], ...($link[3] ?? [])) ? 'active' : '' }}">
                 <x-icon :name="$link[2]" />{{ $link[0] }}
+                @if($link[1] === 'messages' && $unreadMessages > 0)
+                    <span class="nav-count" title="{{ $unreadMessages }} unread">{{ $unreadMessages > 99 ? '99+' : $unreadMessages }}</span>
+                @endif
             </a>
         @endforeach
     </nav>

@@ -1,6 +1,7 @@
 @extends('layouts.dashboard')
 @section('title', 'Manage Users — KalakarBharat')
 @section('page-title', 'Manage Users')
+@php use App\Models\User; @endphp
 
 @section('head')
 <style>
@@ -55,21 +56,21 @@
         <a href="{{ route('admin.users') }}" class="btn btn-ghost btn-sm" style="text-decoration:none">Clear</a>
     @endif
     @if(auth()->user()->isSuperAdmin())
-        <a href="{{ route('admin.users.admin-team') }}" class="btn btn-outline btn-sm" style="text-decoration:none">{{ count(User::where('role', 'admin')->get()) }} admin team</a>
+        <a href="#admin-team" class="btn btn-outline btn-sm" style="text-decoration:none">{{ count(\App\Models\User::where('role', 'admin')->get()) }} admin team</a>
     @endif
 </form>
 
 {{-- Real admin team: super admin only, shown above the people table. --}}
 @if(auth()->user()->isSuperAdmin())
-    <div class="panel" style="margin-bottom:18px">
+    <div class="panel" id="admin-team" style="margin-bottom:18px">
         <div class="panel-head" style="flex-direction:column;align-items:stretch;gap:10px">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-                <h3>Admin team {{ count(User::where('role', 'admin')->get()) > 0 ? '(' . count(User::where('role', 'admin')->get()) . ')' : '' }}</h3>
+                <h3>Admin team {{ count(\App\Models\User::where('role', 'admin')->get()) > 0 ? '(' . count(\App\Models\User::where('role', 'admin')->get()) . ')' : '' }}</h3>
                 <span class="muted small">Only you can promote, change roles or demote these accounts.</span>
             </div>
 
             <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">
-                @foreach(User::where('role', 'admin')->orderBy('admin_role')->orderBy('name')->get() as $admin)
+                @forelse(\App\Models\User::where('role', 'admin')->orderBy('admin_role')->orderBy('name')->get() as $admin)
                     <div class="gt-card">
                         <div class="gt-row">
                             <div class="gt-avatar {{ $admin->avatar ? 'avatar' : 'initial' }}">
@@ -87,8 +88,10 @@
 
                         <div class="gt-pills" style="margin-top:8px">
                             <span class="badge badge-violet gt-role-badge">{{ $admin->adminRoleLabel() }}</span>
-                            @foreach(User::adminPermissions($admin)->except('dashboard') as $perm => $label)
-                                <span class="gt-perm"><span class="gt-perm-dot"></span>{{ $label }}</span>
+                            @foreach($admin->adminPermissions() as $perm)
+                                @if($perm !== 'dashboard')
+                                    <span class="gt-perm"><span class="gt-perm-dot"></span>{{ \App\Models\User::ADMIN_SECTIONS[$perm] ?? $perm }}</span>
+                                @endif
                             @endforeach
                         </div>
 
@@ -101,11 +104,11 @@
                             </form>
                         </div>
                     </div>
-                @else
+                @empty
                     <div class="gt-empty-card">
                         No admins yet — promote a creator or brand from the rows below.
                     </div>
-                @endforeach
+                @endforelse
             </div>
 
             <p class="muted small" style="margin:0">Tip: if you pick a role that is not super_admin, the top-right editor lets you tick exactly which admin pages that person can open afterwards.</p>
@@ -139,11 +142,11 @@
                                 <form method="POST" action="{{ route('admin.users.access.update', $u) }}" style="display:flex;gap:4px;align-items:center">
                                     @csrf
                                     <select name="admin_role" style="padding:5px 9px;border-radius:7px;border:1px solid var(--line);background:var(--paper-2);font-size:0.74rem">
-                                        @foreach(User::ADMIN_ROLES as $roleKey => $roleLabel)
+                                        @foreach(\App\Models\User::ADMIN_ROLES as $roleKey => $roleLabel)
                                             <option value="{{ $roleKey }}" @selected($u->admin_role === $roleKey)>{{ $roleLabel }}</option>
                                         @endforeach
                                     </select>
-                                    <input type="hidden" name="pages" value="{{ implode(',', User::adminPermissions($u)) }}">
+                                    <input type="hidden" name="pages" value="{{ implode(',', $u->adminPermissions()) }}">
                                     <button type="submit" class="btn btn-outline btn-sm" style="padding:5px 9px;font-size:0.72rem">Set role</button>
                                 </form>
                                 <a href="{{ route('admin.users.access', $u) }}" class="btn btn-outline btn-sm" style="text-decoration:none">Edit pages</a>
@@ -159,7 +162,7 @@
                                     <form method="POST" action="{{ route('admin.users.promote', $u) }}" style="display:flex;gap:6px">
                                         @csrf
                                         <select name="admin_role" style="padding:5px 9px;border-radius:7px;border:1px solid var(--line);background:var(--paper-2);font-size:0.74rem">
-                                            @foreach(User::ADMIN_ROLES as $roleKey => $roleLabel)
+                                            @foreach(\App\Models\User::ADMIN_ROLES as $roleKey => $roleLabel)
                                                 <option value="{{ $roleKey }}">{{ $roleLabel }}</option>
                                             @endforeach
                                         </select>

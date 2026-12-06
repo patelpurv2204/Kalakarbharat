@@ -8,6 +8,7 @@ use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\MessageController;
 use App\Http\Controllers\Creator\DashboardController as CreatorController;
 use App\Http\Controllers\Brand\DashboardController as BrandController;
 use App\Http\Controllers\Admin\DashboardController as AdminController;
@@ -149,9 +150,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/campaigns/{campaign}/apply', [SharedController::class, 'applyToCampaign'])->middleware('throttle:10,1')->name('campaigns.apply');
     Route::get('/payments', [SharedController::class, 'payments'])->name('payments');
     Route::get('/payments/{payment}/invoice', [InvoiceController::class, 'invoice'])->name('payments.invoice');
-    Route::get('/messages', [SharedController::class, 'messages'])->name('messages');
-    Route::post('/messages/with/{user}', [SharedController::class, 'startConversation'])->middleware('throttle:20,1')->name('messages.start');
-    Route::post('/messages/{conversation}/send', [SharedController::class, 'sendMessage'])->middleware('throttle:30,1')->name('messages.send');
+    Route::get('/messages', [MessageController::class, 'index'])->name('messages');
+    Route::post('/messages/with/{user}', [MessageController::class, 'start'])->middleware('throttle:20,1')->name('messages.start');
+    Route::post('/messages/{conversation}/send', [MessageController::class, 'send'])->middleware('throttle:30,1')->name('messages.send');
 
     // Account data export and closure.
     Route::get('/account/export', [AccountController::class, 'export'])->name('account.export');

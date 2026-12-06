@@ -4,9 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Application;
 use App\Models\Campaign;
-use App\Models\Conversation;
 use App\Models\Delivery;
-use App\Models\Message;
 use App\Models\Notification;
 use App\Models\Payment;
 use App\Models\Review;
@@ -259,36 +257,6 @@ class SharedController extends Controller
         return back()->with('success', 'Application submitted! The brand has one hour to respond.');
     }
 
-    /**
-     * Start (or reopen) a conversation with another user.
-     */
-    public function startConversation(Request $request, User $user)
-    {
-        $me = Auth::user();
-
-        if ((int) $user->id === (int) $me->id) {
-            return back()->withErrors(['chat' => 'You cannot message yourself.']);
-        }
-
-        $request->validate(['campaign_id' => 'nullable|exists:campaigns,id']);
-
-        $campaignId = $request->input('campaign_id');
-
-        $conversation = Conversation::where('campaign_id', $campaignId)
-            ->whereHas('participants', fn ($query) => $query->where('users.id', $me->id))
-            ->whereHas('participants', fn ($query) => $query->where('users.id', $user->id))
-            ->first();
-
-        if (! $conversation) {
-            $conversation = Conversation::create(['campaign_id' => $campaignId]);
-            $conversation->participants()->attach([$me->id, $user->id]);
-        }
-
-        return redirect()
-            ->route('messages', ['chat' => $conversation->id])
-            ->with('success', 'Conversation with ' . $user->name . ' is open.');
-    }
-
     public function creatorProfile(User $user)
     {
         $viewer = Auth::user();
@@ -325,38 +293,4 @@ class SharedController extends Controller
         return view('pages.shared.payments', compact('payments', 'user', 'total', 'escrow', 'pending'));
     }
 
-    public function messages(Request $request)
-    {
-        $user = Auth::user();
-        $conversations = Conversation::whereHas('participants', function ($q) use ($user) {
-            $q->where('users.id', $user->id);
-        })
-            ->with(['participants', 'campaign', 'messages' => function ($q) {
-                $q->latest();
-            }])
-            // Most recently active conversation first.
-            ->withMax('messages', 'created_at')
-            ->orderByDesc('messages_max_created_at')
-            ->get();
-
-        // Open the conversation from ?chat=ID (only if the user is part of it), else the first one
-        $activeChat = $conversations->firstWhere('id', (int) $request->query('chat'))
-            ?? $conversations->first();
-
-        return view('pages.shared.messages', compact('conversations', 'activeChat', 'user'));
-    }
-
-    public function sendMessage(Request $request, Conversation $conversation)
-    {
-        abort_unless($conversation->participants()->where('users.id', Auth::id())->exists(), 403);
-        $request->validate(['body' => 'required|string|max:2000']);
-
-        Message::create([
-            'conversation_id' => $conversation->id,
-            'sender_id' => Auth::id(),
-            'body' => $request->body,
-        ]);
-
-        return back();
-    }
 }
