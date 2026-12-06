@@ -11,6 +11,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\EmailVerificationController;
 use App\Http\Controllers\DownloadController;
+use App\Http\Controllers\NotificationPreferenceController;
 use App\Http\Controllers\Creator\DashboardController as CreatorController;
 use App\Http\Controllers\Brand\DashboardController as BrandController;
 use App\Http\Controllers\Admin\DashboardController as AdminController;
@@ -189,6 +190,8 @@ Route::middleware('auth')->group(function () {
 
     // Notification Routes
     Route::get('/notifications', [NotificationController::class, 'page'])->name('notifications');
+    Route::get('/settings/notifications', [NotificationPreferenceController::class, 'edit'])->name('notifications.settings');
+    Route::post('/settings/notifications', [NotificationPreferenceController::class, 'update'])->name('notifications.settings.update');
     Route::post('/notifications/read-all', [NotificationController::class, 'readAllPage'])->name('notifications.readAll');
     Route::post('/notifications/{notification}/open', [NotificationController::class, 'openPage'])->name('notifications.open');
     Route::post('/notifications/{notification}/mark-read', [NotificationController::class, 'markReadPage'])->name('notifications.read');

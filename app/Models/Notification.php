@@ -65,25 +65,36 @@ class Notification extends Model
         ?string $icon = null,
         ?string $link = null,
         ?int $fromUserId = null
-    ): static {
-        $notification = static::create([
-            'user_id' => $userId,
-            'from_user_id' => $fromUserId,
-            'type' => $type,
-            'title' => $title,
-            'body' => $body,
-            'icon' => $icon,
-            'link' => $link,
-        ]);
+    ): ?static {
+        // Each person chooses in-app vs email per event type.
+        $inApp = NotificationPreference::allows($userId, $type, 'in_app');
+        $byEmail = NotificationPreference::allows($userId, $type, 'email');
 
-        // Every in-app notification also goes out by email, so someone who is
-        // not logged in still hears about applications, approvals and money.
-        \App\Support\Mailer::notify(
-            \App\Models\User::find($userId),
-            $title,
-            $body,
-            $link
-        );
+        $notification = null;
+
+        if ($inApp) {
+            $notification = static::create([
+                'user_id' => $userId,
+                'from_user_id' => $fromUserId,
+                'type' => $type,
+                'title' => $title,
+                'body' => $body,
+                'icon' => $icon,
+                'link' => $link,
+            ]);
+        }
+
+        // Everyone who has not muted this event also gets an email, so someone
+        // who is not logged in still hears about applications, approvals and
+        // money.
+        if ($byEmail) {
+            \App\Support\Mailer::notify(
+                \App\Models\User::find($userId),
+                $title,
+                $body,
+                $link
+            );
+        }
 
         return $notification;
     }

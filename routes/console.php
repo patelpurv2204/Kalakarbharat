@@ -14,6 +14,9 @@ Schedule::command('campaigns:expire-claims')->everyFiveMinutes()->withoutOverlap
 // Warn both sides three days before the deadline (09:00 server time).
 Schedule::command('campaigns:deadline-reminders --days=3')->dailyAt('09:00')->withoutOverlapping();
 
+// One morning summary for people who opted into the digest.
+Schedule::command('notifications:digest')->dailyAt('08:00')->withoutOverlapping();
+
 // Post-and-forget kaam that was never funded is closed after 30 days.
 Schedule::command('campaigns:cleanup --days=30')->dailyAt('02:00')->withoutOverlapping();
 

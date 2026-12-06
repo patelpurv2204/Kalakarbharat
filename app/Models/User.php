@@ -71,7 +71,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'kaam_count', 'rating', 'avatar_color_1', 'avatar_color_2',
         'bio', 'location', 'pincode', 'payout_method', 'payout_upi', 'payout_account_name',
         'payout_account_number', 'payout_ifsc', 'pan', 'kyc_status', 'kyc_note',
-        'payout_verified_at', 'payout_verified_by',
+        'digest_opt_in', 'payout_verified_at', 'payout_verified_by',
         'company_name', 'company_stage', 'is_active', 'last_seen_at',
         'website', 'instagram', 'twitter', 'linkedin', 'youtube', 'facebook', 'tiktok',
         'behance', 'dribbble', 'github', 'social_links',
@@ -90,6 +90,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'payout_account_number' => \App\Casts\EncryptedOrPlain::class,
         'pan' => \App\Casts\EncryptedOrPlain::class,
         'kyc_reviewed_at' => 'datetime',
+        'digest_opt_in' => 'boolean',
     ];
 
     public function createdCampaigns()
@@ -140,6 +141,11 @@ class User extends Authenticatable implements MustVerifyEmail
     public function kycReviewedBy()
     {
         return $this->belongsTo(User::class, 'kyc_reviewed_by');
+    }
+
+    public function notificationPreferences()
+    {
+        return $this->hasMany(NotificationPreference::class);
     }
 
     public function kycStatusLabel(): string

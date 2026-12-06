@@ -10,6 +10,7 @@
 <div class="card">
     <div class="card-header">
         <h3 class="card-title">All notifications</h3>
+        <a href="{{ route('notifications.settings') }}" class="btn btn-outline btn-sm" style="text-decoration:none;margin-left:auto">Settings</a>
         @if($unreadCount > 0)
             <form method="POST" action="{{ route('notifications.readAll') }}" style="margin:0">
                 @csrf
