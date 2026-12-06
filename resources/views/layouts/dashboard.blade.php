@@ -27,7 +27,7 @@
                 <x-icon name="sun" class="icon-sun" />
             </button>
             <div id="notifSwitcher" class="notif-switch">
-                @include('components.notif-head', ['recent' => 5])
+
             </div>
         </header>
 
