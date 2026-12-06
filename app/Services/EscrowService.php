@@ -52,8 +52,8 @@ class EscrowService
             Notification::createFor(
                 userId: $payment->creator_id,
                 type: 'payment',
-                title: 'Payment released: ' . ($campaign->title ?? 'your kaam'),
-                body: '₹' . number_format((float) $payment->net) . ' is now in your available balance. You can withdraw it from Payouts.',
+                title: 'Payment released: '.($campaign->title ?? 'your kaam'),
+                body: '₹'.number_format((float) $payment->net).' is now in your available balance. You can withdraw it from Payouts.',
                 icon: '💸',
                 link: '/creator/payouts',
                 fromUserId: Auth::id()
@@ -63,8 +63,8 @@ class EscrowService
                 Notification::createFor(
                     userId: $payment->brand_id,
                     type: 'payment',
-                    title: 'Creator paid for ' . ($campaign->title ?? 'your kaam'),
-                    body: 'The platform released ₹' . number_format((float) $payment->net) . ' to the creator. This kaam is now complete.',
+                    title: 'Creator paid for '.($campaign->title ?? 'your kaam'),
+                    body: 'The platform released ₹'.number_format((float) $payment->net).' to the creator. This kaam is now complete.',
                     icon: '✅',
                     link: '/payments',
                     fromUserId: Auth::id()

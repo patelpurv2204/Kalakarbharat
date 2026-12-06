@@ -8,8 +8,8 @@ class ApplicationStatusMail extends PlatformMail
     {
         parent::__construct(
             headline: $accepted
-                ? 'You were hired for ' . $campaignTitle
-                : 'Your application for ' . $campaignTitle . ' was not selected',
+                ? 'You were hired for '.$campaignTitle
+                : 'Your application for '.$campaignTitle.' was not selected',
             bodyText: $accepted
                 ? 'The brand wants to work with you. Open your projects to see milestones and message the brand.'
                 : 'The brand picked another creator for this kaam. More funded kaam is waiting for you.',

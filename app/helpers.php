@@ -1,12 +1,14 @@
 <?php
 
+use App\Models\Setting;
+
 if (! function_exists('platform_fee_visible')) {
     /**
      * Admin-controlled switch: should the platform fee be shown to users?
      */
     function platform_fee_visible(): bool
     {
-        return \App\Models\Setting::platformFeeVisible();
+        return Setting::platformFeeVisible();
     }
 }
 
@@ -28,8 +30,6 @@ if (! function_exists('inr_short')) {
         if ($abs >= 10000000) {
             return rtrim(rtrim(number_format($value / 10000000, 2, '.', ''), '0'), '.').'Cr';
         }
-
-
 
         if ($abs >= 100000) {
             return rtrim(rtrim(number_format($value / 100000, 2, '.', ''), '0'), '.').'L';

@@ -64,12 +64,12 @@ class KycController extends Controller
             title: $verified ? 'Payout details verified' : 'Payout details need attention',
             body: $verified
                 ? 'The platform verified your payout details. Withdrawals can now be transferred without extra checks.'
-                : 'The platform could not verify your payout details. ' . ($validated['note'] ?? 'Please review and save them again.'),
+                : 'The platform could not verify your payout details. '.($validated['note'] ?? 'Please review and save them again.'),
             icon: $verified ? '✅' : '⚠️',
             link: '/creator/payouts',
             fromUserId: Auth::id()
         );
 
-        return back()->with('success', 'KYC ' . $validated['status'] . ' for ' . $user->name . '.');
+        return back()->with('success', 'KYC '.$validated['status'].' for '.$user->name.'.');
     }
 }

@@ -8,7 +8,7 @@ class PayoutRequestedMail extends PlatformMail
     {
         parent::__construct(
             headline: 'Withdrawal request received',
-            bodyText: 'Your ₹' . number_format($amount) . ' withdrawal is queued for review. The platform will transfer it to your saved payout details and email you when it is sent.',
+            bodyText: 'Your ₹'.number_format($amount).' withdrawal is queued for review. The platform will transfer it to your saved payout details and email you when it is sent.',
             actionUrl: url('/creator/payouts'),
             recipientName: $creatorName,
         );

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Notification;
 use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -15,7 +16,7 @@ class PayoutProfileTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(\Database\Seeders\DatabaseSeeder::class);
+        $this->seed(DatabaseSeeder::class);
     }
 
     private function user(string $email): User
@@ -130,7 +131,7 @@ class PayoutProfileTest extends TestCase
             ->assertStatus(200)
             ->assertSee('priya@okhdfcbank');
 
-        $this->actingAs($admin)->post('/admin/kyc/' . $creator->id, [
+        $this->actingAs($admin)->post('/admin/kyc/'.$creator->id, [
             'status' => 'verified',
             'note' => 'Checked against bank statement.',
         ])->assertSessionHasNoErrors();
@@ -158,7 +159,7 @@ class PayoutProfileTest extends TestCase
 
         $this->actingAs($support)->get('/admin/kyc')->assertStatus(403);
 
-        $this->actingAs($support)->post('/admin/kyc/' . $creator->id, [
+        $this->actingAs($support)->post('/admin/kyc/'.$creator->id, [
             'status' => 'verified',
         ])->assertStatus(403);
 

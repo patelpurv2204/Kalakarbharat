@@ -53,7 +53,7 @@ class AccountController extends Controller
         ];
 
         return response()->json($payload, 200, [
-            'Content-Disposition' => 'attachment; filename="kalakar-data-' . $user->id . '.json"',
+            'Content-Disposition' => 'attachment; filename="kalakar-data-'.$user->id.'.json"',
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
     }
 

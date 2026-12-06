@@ -76,7 +76,7 @@ class NotificationController extends Controller
             ->with('fromUser')
             ->limit($limit)
             ->get()
-            ->map(fn($n) => [
+            ->map(fn ($n) => [
                 'id' => $n->id,
                 'type' => $n->type,
                 'title' => $n->title,
@@ -88,7 +88,7 @@ class NotificationController extends Controller
                 'from_initial' => $n->fromUser?->getAvatarInitial(),
                 'from_color_1' => $n->fromUser?->avatar_color_1,
                 'from_color_2' => $n->fromUser?->avatar_color_2,
-                'from_avatar' => $n->fromUser?->avatar ? asset('storage/' . $n->fromUser->avatar) : null,
+                'from_avatar' => $n->fromUser?->avatar ? asset('storage/'.$n->fromUser->avatar) : null,
                 'created_at' => $n->created_at->diffForHumans(),
                 'created_at_full' => $n->created_at->toIso8601String(),
             ]);
@@ -108,6 +108,7 @@ class NotificationController extends Controller
     {
         $user = Auth::user();
         $count = Notification::forUser($user->id)->unread()->count();
+
         return response()->json(['unread_count' => $count]);
     }
 

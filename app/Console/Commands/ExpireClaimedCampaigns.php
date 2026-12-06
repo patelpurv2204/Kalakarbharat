@@ -15,7 +15,7 @@ class ExpireClaimedCampaigns extends Command
     {
         $released = Campaign::releaseExpiredClaims();
 
-        $this->info($released === 1 ? 'Reopened 1 kaam.' : 'Reopened ' . $released . ' kaam.');
+        $this->info($released === 1 ? 'Reopened 1 kaam.' : 'Reopened '.$released.' kaam.');
 
         return self::SUCCESS;
     }

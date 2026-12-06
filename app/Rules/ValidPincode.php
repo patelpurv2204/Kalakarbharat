@@ -11,9 +11,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
  */
 class ValidPincode implements ValidationRule
 {
-    public function __construct(private bool $required = false)
-    {
-    }
+    public function __construct(private bool $required = false) {}
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {

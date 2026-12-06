@@ -9,6 +9,7 @@ use App\Models\Payment;
 use App\Models\PayoutRequest;
 use App\Models\Review;
 use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
@@ -21,7 +22,7 @@ class MarketplaceExtrasTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(\Database\Seeders\DatabaseSeeder::class);
+        $this->seed(DatabaseSeeder::class);
     }
 
     private function user(string $email): User
@@ -53,7 +54,7 @@ class MarketplaceExtrasTest extends TestCase
             'status' => 'accepted',
         ]);
 
-        $this->actingAs($brand)->post('/brand/campaigns/' . $campaign->id . '/review', [
+        $this->actingAs($brand)->post('/brand/campaigns/'.$campaign->id.'/review', [
             'rating' => 5,
             'comment' => 'Fantastic work, delivered early.',
         ])->assertSessionHasNoErrors();
@@ -66,7 +67,7 @@ class MarketplaceExtrasTest extends TestCase
         $this->assertSame(5.0, (float) $creator->fresh()->rating);
 
         // The same brand cannot review the same kaam twice.
-        $this->actingAs($brand)->post('/brand/campaigns/' . $campaign->id . '/review', [
+        $this->actingAs($brand)->post('/brand/campaigns/'.$campaign->id.'/review', [
             'rating' => 1,
         ])->assertSessionHas('info');
 
@@ -94,9 +95,9 @@ class MarketplaceExtrasTest extends TestCase
             'campaign_id' => $campaign->id,
             'brand_id' => $brand->id,
             'creator_id' => $creator->id,
-            'amount' => 10000,
-            'fee' => 2000,
-            'net' => 8000,
+            'amount' => 50000,
+            'fee' => 10000,
+            'net' => 40000,
             'status' => 'released',
             'paid_at' => now(),
             'released_at' => now(),
@@ -111,7 +112,7 @@ class MarketplaceExtrasTest extends TestCase
         ])->save();
 
         $this->actingAs($creator)->post('/creator/payouts', [
-            'amount' => 1000,
+            'amount' => 35000,
             'note' => 'First withdrawal',
         ])->assertSessionHasNoErrors();
 
@@ -122,20 +123,20 @@ class MarketplaceExtrasTest extends TestCase
         $this->actingAs($creator)->post('/creator/payouts', ['amount' => 1000])
             ->assertSessionHasErrors('amount');
 
-        $this->actingAs($admin)->post('/admin/payout-requests/' . $payout->id . '/approve', [])
+        $this->actingAs($admin)->post('/admin/payout-requests/'.$payout->id.'/approve', [])
             ->assertSessionHasNoErrors();
 
         $this->assertSame('approved', $payout->fresh()->status);
 
-        $this->actingAs($admin)->post('/admin/payout-requests/' . $payout->id . '/paid', [
+        $this->actingAs($admin)->post('/admin/payout-requests/'.$payout->id.'/paid', [
             'reference' => 'UTR123456',
         ])->assertSessionHasNoErrors();
 
         $payout->refresh();
         $this->assertSame('paid', $payout->status);
         $this->assertSame('UTR123456', $payout->reference);
-        $this->assertGreaterThan(0, (float) $payout->tds_amount);
-        $this->assertLessThan(1000, (float) $payout->net_amount);
+        $this->assertSame(3500.0, (float) $payout->tds_amount);
+        $this->assertSame(31500.0, (float) $payout->net_amount);
         $this->assertTrue(Notification::where('user_id', $creator->id)->where('type', 'payment')->exists());
     }
 
@@ -143,9 +144,16 @@ class MarketplaceExtrasTest extends TestCase
     {
         $creator = $this->user('priya@example.com');
 
+        Notification::create([
+            'user_id' => $creator->id,
+            'type' => 'system',
+            'title' => 'A fresh unread update',
+        ]);
+
         $this->actingAs($creator)->get('/notifications')
             ->assertStatus(200)
-            ->assertSee('All notifications');
+            ->assertSee('All notifications')
+            ->assertSee('A fresh unread update');
 
         $this->assertTrue(Notification::where('user_id', $creator->id)->unread()->exists());
 

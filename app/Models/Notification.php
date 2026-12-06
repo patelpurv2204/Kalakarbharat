@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Mailer;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -88,8 +89,8 @@ class Notification extends Model
         // who is not logged in still hears about applications, approvals and
         // money.
         if ($byEmail) {
-            \App\Support\Mailer::notify(
-                \App\Models\User::find($userId),
+            Mailer::notify(
+                User::find($userId),
                 $title,
                 $body,
                 $link

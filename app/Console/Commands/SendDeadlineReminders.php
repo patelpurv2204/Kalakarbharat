@@ -34,8 +34,8 @@ class SendDeadlineReminders extends Command
                 $sent += $this->remind(
                     (int) $creatorId,
                     $campaign,
-                    'Deadline approaching for ' . $campaign->title,
-                    'The deadline is ' . $when . '. Upload your latest work so the brand has time to review it.',
+                    'Deadline approaching for '.$campaign->title,
+                    'The deadline is '.$when.'. Upload your latest work so the brand has time to review it.',
                     '/creator/projects',
                     '⏰'
                 );
@@ -45,15 +45,15 @@ class SendDeadlineReminders extends Command
                 $sent += $this->remind(
                     $campaign->brand->id,
                     $campaign,
-                    'Deadline approaching for ' . $campaign->title,
-                    'The deadline is ' . $when . '. Check the creator\'s progress or extend the deadline if needed.',
+                    'Deadline approaching for '.$campaign->title,
+                    'The deadline is '.$when.'. Check the creator\'s progress or extend the deadline if needed.',
                     '/brand/dashboard',
                     '⏰'
                 );
             }
         }
 
-        $this->info('Sent ' . $sent . ' deadline reminder' . ($sent === 1 ? '.' : 's.'));
+        $this->info('Sent '.$sent.' deadline reminder'.($sent === 1 ? '.' : 's.'));
 
         return self::SUCCESS;
     }

@@ -38,6 +38,6 @@ class ExtraPaymentsSeeder extends Seeder
             ]);
         }
 
-        $this->command->info('Extra payments seeded: ' . Payment::count() . ' total.');
+        $this->command->info('Extra payments seeded: '.Payment::count().' total.');
     }
 }

@@ -4,17 +4,23 @@ namespace App\Http\Controllers\Brand;
 
 use App\Http\Controllers\Controller;
 use App\Mail\ApplicationStatusMail;
-use App\Models\Campaign;
 use App\Models\Application;
+use App\Models\Campaign;
 use App\Models\Category;
 use App\Models\Conversation;
+use App\Models\Delivery;
 use App\Models\Milestone;
 use App\Models\Notification;
 use App\Models\Review;
 use App\Models\User;
+use App\Rules\ValidPincode;
+use App\Support\Mailer;
+use App\Support\Pincode;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class DashboardController extends Controller
@@ -27,7 +33,7 @@ class DashboardController extends Controller
 
         $campaigns = Campaign::where('brand_id', $user->id)
             ->withCount('applications')
-            ->with(['applications' => function($q) {
+            ->with(['applications' => function ($q) {
                 $q->with('creator')->latest();
             }])
             ->latest()
@@ -66,7 +72,7 @@ class DashboardController extends Controller
             'company_stage' => 'nullable|string|max:255',
             'bio' => 'nullable|string|max:1000',
             'location' => 'nullable|string|max:255',
-            'pincode' => ['nullable', 'string', new \App\Rules\ValidPincode()],
+            'pincode' => ['nullable', 'string', new ValidPincode],
             'phone' => ['nullable', 'string', 'regex:/^[6-9][0-9]{9}$/'],
             'avatar' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
             'remove_avatar' => 'nullable|in:0,1',
@@ -87,7 +93,7 @@ class DashboardController extends Controller
         $data = $request->only([
             'name', 'company_name', 'company_stage', 'bio', 'location', 'pincode', 'phone',
         ]);
-        $data['pincode'] = \App\Support\Pincode::normalise($request->pincode);
+        $data['pincode'] = Pincode::normalise($request->pincode);
         $data = array_merge($data, $this->socialDataFromRequest($request));
 
         if ($request->hasFile('avatar')) {
@@ -123,10 +129,10 @@ class DashboardController extends Controller
             'deadline.after' => 'The new deadline must be in the future.',
         ]);
 
-        $newDeadline = \Illuminate\Support\Carbon::parse($request->deadline)->startOfDay();
+        $newDeadline = Carbon::parse($request->deadline)->startOfDay();
 
         if ($campaign->deadline && $newDeadline->lessThanOrEqualTo($campaign->deadline)) {
-            return back()->withErrors(['deadline' => 'Pick a date after the current deadline (' . $campaign->deadline->format('M d, Y') . ').']);
+            return back()->withErrors(['deadline' => 'Pick a date after the current deadline ('.$campaign->deadline->format('M d, Y').').']);
         }
 
         $campaign->update(['deadline' => $newDeadline]);
@@ -139,15 +145,15 @@ class DashboardController extends Controller
             Notification::createFor(
                 userId: $creatorId,
                 type: 'milestone',
-                title: 'Deadline updated for ' . $campaign->title,
-                body: 'The new project deadline is ' . $newDeadline->format('M d, Y') . '.',
+                title: 'Deadline updated for '.$campaign->title,
+                body: 'The new project deadline is '.$newDeadline->format('M d, Y').'.',
                 icon: '🗓',
                 link: '/creator/projects',
                 fromUserId: $user->id
             );
         }
 
-        return back()->with('success', 'Project deadline moved to ' . $newDeadline->format('M d, Y') . '.');
+        return back()->with('success', 'Project deadline moved to '.$newDeadline->format('M d, Y').'.');
     }
 
     public function applicants()
@@ -156,7 +162,7 @@ class DashboardController extends Controller
 
         Campaign::releaseExpiredClaims();
 
-        $applications = Application::whereHas('campaign', fn($q) => $q->where('brand_id', $user->id))
+        $applications = Application::whereHas('campaign', fn ($q) => $q->where('brand_id', $user->id))
             ->with(['creator', 'campaign'])
             ->latest()
             ->get();
@@ -170,7 +176,7 @@ class DashboardController extends Controller
 
         // Same-pincode creators first, so brands see nearby talent on top.
         $creators = User::where('role', 'creator')->where('is_active', true)
-            ->when($user->pincode, fn($q, $pincode) => $q->orderByRaw('CASE WHEN pincode = ? THEN 0 ELSE 1 END', [$pincode]))
+            ->when($user->pincode, fn ($q, $pincode) => $q->orderByRaw('CASE WHEN pincode = ? THEN 0 ELSE 1 END', [$pincode]))
             ->orderByDesc('rating')
             ->orderByDesc('kaam_count')
             ->orderBy('name')
@@ -186,7 +192,7 @@ class DashboardController extends Controller
         return view('pages.startup.post-campaign', compact('categories'));
     }
 
-    public function storeCampaign(\Illuminate\Http\Request $request)
+    public function storeCampaign(Request $request)
     {
         $request->validate([
             'title' => 'required|string|max:255',
@@ -264,7 +270,7 @@ class DashboardController extends Controller
 
             // Milestones created before anyone was hired belong to this creator now.
             $campaign->milestones()
-                ->where(fn($q) => $q->whereNull('creator_id')->orWhere('creator_id', $user->id))
+                ->where(fn ($q) => $q->whereNull('creator_id')->orWhere('creator_id', $user->id))
                 ->update(['creator_id' => $application->creator_id]);
 
             // Only one creator can hold the kaam, so close the rest.
@@ -290,7 +296,7 @@ class DashboardController extends Controller
         Notification::createFor(
             userId: $application->creator_id,
             type: 'application',
-            title: 'Your application was ' . $statusText . ' for ' . $campaign->title,
+            title: 'Your application was '.$statusText.' for '.$campaign->title,
             body: $request->status === 'accepted'
                 ? 'Congratulations! The brand wants to work with you.'
                 : 'Unfortunately, the brand chose another creator for this kaam.',
@@ -300,20 +306,20 @@ class DashboardController extends Controller
         );
 
         if ($application->creator) {
-            \App\Support\Mailer::deliver($application->creator, new ApplicationStatusMail(
+            Mailer::deliver($application->creator, new ApplicationStatusMail(
                 $application->creator->name,
                 $campaign->title,
                 $request->status === 'accepted'
             ));
         }
 
-        $message = 'Application ' . $statusText . '.';
+        $message = 'Application '.$statusText.'.';
 
         if ($request->status === 'accepted') {
             $due = $campaign->fresh()->topUpDue();
 
             if ($due > 0) {
-                $message = 'Application accepted. Pay the remaining ₹' . number_format($due) . ' agreed with the creator to fully fund this kaam.';
+                $message = 'Application accepted. Pay the remaining ₹'.number_format($due).' agreed with the creator to fully fund this kaam.';
             }
         }
 
@@ -332,7 +338,7 @@ class DashboardController extends Controller
         $campaign->load('brand');
 
         // Mark the creator's uploads as seen by the brand
-        \App\Models\Delivery::where('campaign_id', $campaign->id)
+        Delivery::where('campaign_id', $campaign->id)
             ->whereNull('seen_at')
             ->update(['seen_at' => now()]);
 
@@ -401,8 +407,8 @@ class DashboardController extends Controller
         Notification::createFor(
             userId: $creatorId,
             type: 'review',
-            title: 'New review from ' . $user->name,
-            body: $request->rating . '/5 — ' . \Illuminate\Support\Str::limit($request->comment ?? 'Thanks for the great work!', 90),
+            title: 'New review from '.$user->name,
+            body: $request->rating.'/5 — '.Str::limit($request->comment ?? 'Thanks for the great work!', 90),
             icon: '⭐',
             link: '/creator/profile',
             fromUserId: $user->id
@@ -453,8 +459,8 @@ class DashboardController extends Controller
             Notification::createFor(
                 userId: $application->creator_id,
                 type: 'milestone',
-                title: 'added a milestone to ' . $campaign->title,
-                body: 'New milestone: ' . $request->title . ($request->due_date ? ' — Due ' . $request->due_date : ''),
+                title: 'added a milestone to '.$campaign->title,
+                body: 'New milestone: '.$request->title.($request->due_date ? ' — Due '.$request->due_date : ''),
                 icon: '🎯',
                 link: '/creator/projects',
                 fromUserId: $user->id
@@ -492,16 +498,16 @@ class DashboardController extends Controller
         Notification::createFor(
             userId: $milestone->creator_id,
             type: 'milestone',
-            title: 'Milestone ' . $statusText . ': ' . $milestone->title,
+            title: 'Milestone '.$statusText.': '.$milestone->title,
             body: $request->status === 'approved'
-                ? 'Great work! This milestone has been approved by ' . $campaign->brand->name . '.'
-                : 'Revision requested: ' . ($request->revision_notes ?? 'Please review and resubmit.'),
+                ? 'Great work! This milestone has been approved by '.$campaign->brand->name.'.'
+                : 'Revision requested: '.($request->revision_notes ?? 'Please review and resubmit.'),
             icon: $request->status === 'approved' ? '✅' : '🔄',
             link: '/creator/projects',
             fromUserId: $user->id
         );
 
-        return back()->with('success', 'Milestone ' . $statusText . '!');
+        return back()->with('success', 'Milestone '.$statusText.'!');
     }
 
     /**
@@ -519,8 +525,8 @@ class DashboardController extends Controller
     /**
      * Social/profile links from the profile form.
      */
-    private function socialDataFromRequest(\Illuminate\Http\Request $request): array
+    private function socialDataFromRequest(Request $request): array
     {
-        return \App\Models\User::socialDataFromInput($request->all());
+        return User::socialDataFromInput($request->all());
     }
 }

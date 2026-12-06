@@ -13,9 +13,13 @@ use Illuminate\Support\Facades\Storage;
 class AvatarArt
 {
     private const INK = '#150C2B';
+
     private const VIOLET = '#6C3CE9';
+
     private const PINK = '#FF4D94';
+
     private const LIME = '#CFFF4D';
+
     private const CORAL = '#FF7A45';
 
     /** Hair colours used across the variants, all from the brand palette. */
@@ -27,7 +31,7 @@ class AvatarArt
      */
     public static function generateFor(User $user): string
     {
-        $path = 'avatars/kb-avatar-' . substr(sha1($user->name . '|' . $user->avatar_color_1 . '|' . $user->id), 0, 12) . '.png';
+        $path = 'avatars/kb-avatar-'.substr(sha1($user->name.'|'.$user->avatar_color_1.'|'.$user->id), 0, 12).'.png';
         Storage::disk('public')->put($path, self::png($user->name, $user->avatar_color_1, $user->avatar_color_2));
 
         return $path;
@@ -38,7 +42,7 @@ class AvatarArt
      */
     public static function png(string $name, ?string $color1 = null, ?string $color2 = null): string
     {
-        $hash = sha1($name . '|' . $color1);
+        $hash = sha1($name.'|'.$color1);
         $variant = hexdec(substr($hash, 0, 4)) % 8;
 
         $from = self::rgb($color1 ?: self::VIOLET);

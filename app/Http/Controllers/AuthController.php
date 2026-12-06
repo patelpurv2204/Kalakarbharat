@@ -2,14 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\WelcomeMail;
 use App\Models\User;
 use App\Rules\ValidPincode;
+use App\Support\AvatarArt;
+use App\Support\Mailer;
 use App\Support\Pincode;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
@@ -18,6 +19,7 @@ class AuthController extends Controller
         if (Auth::check()) {
             return $this->redirectByRole(Auth::user());
         }
+
         return view('pages.auth.login');
     }
 
@@ -38,6 +40,7 @@ class AuthController extends Controller
             }
 
             $request->session()->regenerate();
+
             return $this->redirectByRole(Auth::user());
         }
 
@@ -49,6 +52,7 @@ class AuthController extends Controller
         if (Auth::check()) {
             return $this->redirectByRole(Auth::user());
         }
+
         return view('pages.auth.register');
     }
 
@@ -90,14 +94,14 @@ class AuthController extends Controller
 
         // Creators without an uploaded photo get an original illustrated avatar.
         if ($user->role === 'creator' && ! $user->avatar) {
-            $user->update(['avatar' => \App\Support\AvatarArt::generateFor($user)]);
+            $user->update(['avatar' => AvatarArt::generateFor($user)]);
         }
 
         Auth::login($user);
 
         // Welcome them and ask them to confirm their email before they can
         // post, apply, fund or withdraw.
-        \App\Support\Mailer::deliver($user, new \App\Mail\WelcomeMail($user->name, $user->email, $user->isBrand()));
+        Mailer::deliver($user, new WelcomeMail($user->name, $user->email, $user->isBrand()));
         $user->sendEmailVerificationNotification();
 
         return $this->redirectByRole($user);
@@ -108,6 +112,7 @@ class AuthController extends Controller
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+
         return redirect('/');
     }
 

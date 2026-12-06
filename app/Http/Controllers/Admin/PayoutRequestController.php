@@ -10,6 +10,7 @@ use App\Models\Payment;
 use App\Models\PayoutRequest;
 use App\Models\User;
 use App\Services\EscrowService;
+use App\Support\Mailer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -82,7 +83,7 @@ class PayoutRequestController extends Controller
             return back()->withErrors(['pay' => $error]);
         }
 
-        return back()->with('success', '₹' . number_format((float) $payment->net) . ' released to ' . ($payment->creator->name ?? 'the creator') . '.');
+        return back()->with('success', '₹'.number_format((float) $payment->net).' released to '.($payment->creator->name ?? 'the creator').'.');
     }
 
     /**
@@ -100,7 +101,7 @@ class PayoutRequestController extends Controller
             return back()->withErrors(['pay' => $error]);
         }
 
-        return back()->with('success', '₹' . number_format((float) $payment->net) . ' paid to ' . ($payment->creator->name ?? 'the creator') . ' from the platform fund.');
+        return back()->with('success', '₹'.number_format((float) $payment->net).' paid to '.($payment->creator->name ?? 'the creator').' from the platform fund.');
     }
 
     /**
@@ -121,13 +122,13 @@ class PayoutRequestController extends Controller
             userId: $user->id,
             type: 'payment',
             title: 'Payout details verified',
-            body: 'Your payout destination ' . ($user->payoutSummary() ?? '') . ' has been checked by the platform.',
+            body: 'Your payout destination '.($user->payoutSummary() ?? '').' has been checked by the platform.',
             icon: '🛡️',
             link: '/creator/payouts',
             fromUserId: Auth::id()
         );
 
-        return back()->with('success', $user->name . "'s payout details are now verified.");
+        return back()->with('success', $user->name."'s payout details are now verified.");
     }
 
     public function approve(Request $request, PayoutRequest $payoutRequest)
@@ -148,18 +149,18 @@ class PayoutRequestController extends Controller
         $this->notify(
             $payoutRequest,
             'Withdrawal approved',
-            'Your ₹' . number_format((float) $payoutRequest->amount) . ' withdrawal was approved. The money will be transferred to ' . ($payoutRequest->payout_details ?: 'your saved payout details') . ' shortly.',
+            'Your ₹'.number_format((float) $payoutRequest->amount).' withdrawal was approved. The money will be transferred to '.($payoutRequest->payout_details ?: 'your saved payout details').' shortly.',
             '✅'
         );
 
         if ($payoutRequest->user) {
-            \App\Support\Mailer::deliver($payoutRequest->user, new PayoutApprovedMail(
+            Mailer::deliver($payoutRequest->user, new PayoutApprovedMail(
                 $payoutRequest->user->name,
                 (float) $payoutRequest->amount
             ));
         }
 
-        return back()->with('success', 'Withdrawal approved for ' . ($payoutRequest->user->name ?? 'the creator') . '.');
+        return back()->with('success', 'Withdrawal approved for '.($payoutRequest->user->name ?? 'the creator').'.');
     }
 
     public function markPaid(Request $request, PayoutRequest $payoutRequest)
@@ -189,14 +190,14 @@ class PayoutRequestController extends Controller
         $this->notify(
             $payoutRequest,
             'Withdrawal sent',
-            '₹' . number_format($net) . ' has been sent to you.'
-                . ($tds > 0 ? ' (₹' . number_format($tds) . ' TDS deducted under section 194J.)' : '')
-                . ($request->reference ? ' Transfer reference: ' . $request->reference . '.' : ' Check your bank details.'),
+            '₹'.number_format($net).' has been sent to you.'
+                .($tds > 0 ? ' (₹'.number_format($tds).' TDS deducted under section 194J.)' : '')
+                .($request->reference ? ' Transfer reference: '.$request->reference.'.' : ' Check your bank details.'),
             '🏦'
         );
 
         if ($payoutRequest->user) {
-            \App\Support\Mailer::deliver($payoutRequest->user, new PayoutPaidMail(
+            Mailer::deliver($payoutRequest->user, new PayoutPaidMail(
                 $payoutRequest->user->name,
                 $net,
                 $request->reference ?: $payoutRequest->reference,
@@ -204,7 +205,7 @@ class PayoutRequestController extends Controller
             ));
         }
 
-        return back()->with('success', 'Withdrawal marked as paid' . ($tds > 0 ? ' — ₹' . number_format($tds) . ' TDS recorded.' : '.'));
+        return back()->with('success', 'Withdrawal marked as paid'.($tds > 0 ? ' — ₹'.number_format($tds).' TDS recorded.' : '.'));
     }
 
     public function reject(Request $request, PayoutRequest $payoutRequest)
@@ -225,14 +226,13 @@ class PayoutRequestController extends Controller
         $this->notify(
             $payoutRequest,
             'Withdrawal declined',
-            'Your ₹' . number_format((float) $payoutRequest->amount) . ' withdrawal was declined.'
-                . ($request->admin_note ? ' Reason: ' . $request->admin_note : ' The money is back in your available balance.'),
+            'Your ₹'.number_format((float) $payoutRequest->amount).' withdrawal was declined.'
+                .($request->admin_note ? ' Reason: '.$request->admin_note : ' The money is back in your available balance.'),
             '⚠️'
         );
 
         return back()->with('success', 'Withdrawal request rejected.');
     }
-
 
     /**
      * Section 194J: 10% TDS once a creator crosses ₹30,000 in a financial year.

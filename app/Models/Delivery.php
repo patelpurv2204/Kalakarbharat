@@ -34,8 +34,13 @@ class Delivery extends Model
     public function sizeHuman(): string
     {
         $bytes = $this->file_size;
-        if ($bytes >= 1048576) return round($bytes / 1048576, 1) . ' MB';
-        if ($bytes >= 1024) return round($bytes / 1024, 0) . ' KB';
-        return $bytes . ' B';
+        if ($bytes >= 1048576) {
+            return round($bytes / 1048576, 1).' MB';
+        }
+        if ($bytes >= 1024) {
+            return round($bytes / 1024, 0).' KB';
+        }
+
+        return $bytes.' B';
     }
 }

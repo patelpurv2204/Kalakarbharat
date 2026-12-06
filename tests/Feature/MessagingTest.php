@@ -8,6 +8,7 @@ use App\Models\Conversation;
 use App\Models\Message;
 use App\Models\Notification;
 use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -18,7 +19,7 @@ class MessagingTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(\Database\Seeders\DatabaseSeeder::class);
+        $this->seed(DatabaseSeeder::class);
     }
 
     private function user(string $email): User
@@ -30,7 +31,7 @@ class MessagingTest extends TestCase
     {
         return Campaign::create([
             'brand_id' => $brand->id,
-            'title' => 'Chat brief ' . uniqid(),
+            'title' => 'Chat brief '.uniqid(),
             'description' => 'Testing chat',
             'craft' => 'illustration',
             'budget' => 10000,
@@ -59,13 +60,13 @@ class MessagingTest extends TestCase
         $creator = $this->user('priya@example.com');
         $campaign = $this->campaign($brand);
 
-        $this->actingAs($creator)->post('/campaigns/' . $campaign->id . '/apply', [
+        $this->actingAs($creator)->post('/campaigns/'.$campaign->id.'/apply', [
             'cover_letter' => 'Hire me',
         ])->assertSessionHasNoErrors();
 
         $application = Application::where('campaign_id', $campaign->id)->firstOrFail();
 
-        $this->actingAs($brand)->post('/brand/applications/' . $application->id, [
+        $this->actingAs($brand)->post('/brand/applications/'.$application->id, [
             'status' => 'accepted',
         ])->assertSessionHasNoErrors();
 
@@ -86,7 +87,7 @@ class MessagingTest extends TestCase
         $conversation = $this->thread($brand, $creator);
 
         $this->actingAs($creator)
-            ->post('/messages/' . $conversation->id . '/send', ['body' => 'Hello, when can we start?'])
+            ->post('/messages/'.$conversation->id.'/send', ['body' => 'Hello, when can we start?'])
             ->assertSessionHasNoErrors();
 
         $message = Message::where('conversation_id', $conversation->id)->firstOrFail();
@@ -95,11 +96,11 @@ class MessagingTest extends TestCase
 
         // A burst of messages is throttled to a single notification and email.
         $this->actingAs($creator)
-            ->post('/messages/' . $conversation->id . '/send', ['body' => 'Second message'])
+            ->post('/messages/'.$conversation->id.'/send', ['body' => 'Second message'])
             ->assertSessionHasNoErrors();
         $this->assertSame(1, Notification::where('user_id', $brand->id)->where('type', 'message')->count());
 
-        $this->actingAs($brand)->get('/messages?chat=' . $conversation->id)
+        $this->actingAs($brand)->get('/messages?chat='.$conversation->id)
             ->assertStatus(200)
             ->assertSee('Hello, when can we start?');
 
@@ -119,12 +120,12 @@ class MessagingTest extends TestCase
             'body' => 'Private brief detail',
         ]);
 
-        $this->actingAs($outsider)->get('/messages?chat=' . $conversation->id)
+        $this->actingAs($outsider)->get('/messages?chat='.$conversation->id)
             ->assertStatus(200)
             ->assertDontSee('Private brief detail');
 
         $this->actingAs($outsider)
-            ->post('/messages/' . $conversation->id . '/send', ['body' => 'Let me in'])
+            ->post('/messages/'.$conversation->id.'/send', ['body' => 'Let me in'])
             ->assertStatus(403);
 
         $this->assertSame(1, Message::where('conversation_id', $conversation->id)->count());
@@ -143,13 +144,13 @@ class MessagingTest extends TestCase
             'body' => 'Support needs to see this',
         ]);
 
-        $this->actingAs($admin)->get('/messages?chat=' . $conversation->id)
+        $this->actingAs($admin)->get('/messages?chat='.$conversation->id)
             ->assertStatus(200)
             ->assertSee('Support needs to see this')
             ->assertSee('Read-only support view');
 
         $this->actingAs($admin)
-            ->post('/messages/' . $conversation->id . '/send', ['body' => 'Admin reply'])
+            ->post('/messages/'.$conversation->id.'/send', ['body' => 'Admin reply'])
             ->assertStatus(403);
 
         $this->assertSame(1, Message::where('conversation_id', $conversation->id)->count());
@@ -162,11 +163,11 @@ class MessagingTest extends TestCase
         $conversation = $this->thread($brand, $creator);
 
         $this->actingAs($creator)
-            ->post('/messages/' . $conversation->id . '/send', ['body' => '   '])
+            ->post('/messages/'.$conversation->id.'/send', ['body' => '   '])
             ->assertSessionHasErrors('body');
 
         $this->actingAs($creator)
-            ->post('/messages/' . $conversation->id . '/send', ['body' => str_repeat('a', 2001)])
+            ->post('/messages/'.$conversation->id.'/send', ['body' => str_repeat('a', 2001)])
             ->assertSessionHasErrors('body');
 
         $this->assertSame(0, Message::where('conversation_id', $conversation->id)->count());
@@ -185,13 +186,13 @@ class MessagingTest extends TestCase
         ]);
 
         $this->actingAs($brand)
-            ->post('/messages/with/' . $creator->id, ['campaign_id' => $campaign->id])
+            ->post('/messages/with/'.$creator->id, ['campaign_id' => $campaign->id])
             ->assertSessionHasNoErrors();
 
         $this->assertSame(1, Conversation::where('campaign_id', $campaign->id)->count());
 
         $this->actingAs($otherBrand)
-            ->post('/messages/with/' . $creator->id, ['campaign_id' => $campaign->id])
+            ->post('/messages/with/'.$creator->id, ['campaign_id' => $campaign->id])
             ->assertStatus(403);
     }
 }

@@ -8,8 +8,8 @@ class NotificationDigestMail extends PlatformMail
     {
         parent::__construct(
             headline: 'Your KalakarBharat digest',
-            bodyText: 'You have ' . $unread . ' unread update' . ($unread === 1 ? '' : 's') . '. '
-                . ($highlights !== '' ? 'Latest: ' . $highlights . '.' : 'Open the app to catch up.'),
+            bodyText: 'You have '.$unread.' unread update'.($unread === 1 ? '' : 's').'. '
+                .($highlights !== '' ? 'Latest: '.$highlights.'.' : 'Open the app to catch up.'),
             actionUrl: url('/notifications'),
             recipientName: $name,
         );

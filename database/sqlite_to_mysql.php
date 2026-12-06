@@ -6,9 +6,8 @@
  *
  * Usage: php database/sqlite_to_mysql.php
  */
-
-$env = parse_ini_file(__DIR__ . '/../.env');
-$sqlitePath = __DIR__ . '/../database/database.sqlite';
+$env = parse_ini_file(__DIR__.'/../.env');
+$sqlitePath = __DIR__.'/../database/database.sqlite';
 $mysqlDb = $env['DB_DATABASE'] ?? 'kalakar_bharat';
 $mysqlHost = $env['DB_HOST'] ?? '127.0.0.1';
 $mysqlPort = $env['DB_PORT'] ?? '3306';
@@ -20,7 +19,7 @@ if (! is_file($sqlitePath)) {
     exit(1);
 }
 
-$sqlite = new PDO('sqlite:' . $sqlitePath);
+$sqlite = new PDO('sqlite:'.$sqlitePath);
 $sqlite->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
 $mysql = new PDO(
@@ -45,7 +44,7 @@ $sqliteTables = $sqlite->query(
 
 $missing = array_diff($sqliteTables, $order);
 if ($missing) {
-    fwrite(STDERR, 'Tables not in copy order: ' . implode(', ', $missing) . "\n");
+    fwrite(STDERR, 'Tables not in copy order: '.implode(', ', $missing)."\n");
     $order = array_merge($order, $missing);
 }
 
@@ -68,12 +67,13 @@ foreach ($order as $table) {
     $onlySrc = array_diff($srcNames, $dstNames);
     $onlyDst = array_diff($dstNames, $srcNames);
     if ($onlySrc || $onlyDst) {
-        $problems[] = "$table => only sqlite: [" . implode(',', $onlySrc) . '] only mysql: [' . implode(',', $onlyDst) . ']';
+        $problems[] = "$table => only sqlite: [".implode(',', $onlySrc).'] only mysql: ['.implode(',', $onlyDst).']';
     }
 
     $cols = array_values(array_intersect($srcNames, $dstNames));
     if (! $cols) {
-        echo str_pad($table, 30) . "skipped (no common columns)\n";
+        echo str_pad($table, 30)."skipped (no common columns)\n";
+
         continue;
     }
 
@@ -91,8 +91,8 @@ foreach ($order as $table) {
     $mysql->exec("DELETE FROM `$table`");
 
     if ($rows) {
-        $colSql = '`' . implode('`, `', $cols) . '`';
-        $placeholders = ':' . implode(', :', $cols);
+        $colSql = '`'.implode('`, `', $cols).'`';
+        $placeholders = ':'.implode(', :', $cols);
         $stmt = $mysql->prepare("INSERT INTO `$table` ($colSql) VALUES ($placeholders)");
 
         foreach ($rows as $row) {
@@ -112,7 +112,7 @@ foreach ($order as $table) {
                 }
             }
             foreach ($bind as $k => [$val, $type]) {
-                $stmt->bindValue(':' . $k, $val, $type);
+                $stmt->bindValue(':'.$k, $val, $type);
             }
             $stmt->execute();
         }
@@ -121,7 +121,7 @@ foreach ($order as $table) {
     $mysql->commit();
     $count = count($rows);
     $grandTotal += $count;
-    echo str_pad($table, 30) . "$count rows\n";
+    echo str_pad($table, 30)."$count rows\n";
 }
 
 $mysql->exec('SET UNIQUE_CHECKS=1');
@@ -130,7 +130,7 @@ $mysql->exec('SET FOREIGN_KEY_CHECKS=1');
 echo "\nTotal rows copied: $grandTotal\n";
 
 if ($problems) {
-    echo "\nCOLUMN DIFFERENCES:\n  " . implode("\n  ", $problems) . "\n";
+    echo "\nCOLUMN DIFFERENCES:\n  ".implode("\n  ", $problems)."\n";
 }
 
 // Reset auto-increment counters to max(id) + 1.

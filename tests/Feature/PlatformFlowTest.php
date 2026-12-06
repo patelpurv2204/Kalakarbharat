@@ -8,6 +8,7 @@ use App\Models\Milestone;
 use App\Models\Payment;
 use App\Models\PaymentTopup;
 use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -24,7 +25,7 @@ class PlatformFlowTest extends TestCase
 
         // Fake gateway credentials so funding tests do not depend on .env.
         config(['razorpay.key_id' => 'rzp_test', 'razorpay.key_secret' => 'testsecret']);
-        $this->seed(\Database\Seeders\DatabaseSeeder::class);
+        $this->seed(DatabaseSeeder::class);
     }
 
     private function user(string $email): User
@@ -36,7 +37,7 @@ class PlatformFlowTest extends TestCase
     {
         return Campaign::create(array_merge([
             'brand_id' => $brand->id,
-            'title' => 'Test brief ' . uniqid(),
+            'title' => 'Test brief '.uniqid(),
             'description' => 'Testing',
             'craft' => 'illustration',
             'budget' => 10000,
@@ -69,7 +70,7 @@ class PlatformFlowTest extends TestCase
         $target = $this->user('finleap@example.com');
 
         $this->actingAs($this->user('priya@example.com'))
-            ->post('/admin/users/' . $target->id . '/toggle')
+            ->post('/admin/users/'.$target->id.'/toggle')
             ->assertStatus(403);
 
         $this->assertTrue((bool) $target->fresh()->is_active);
@@ -80,7 +81,7 @@ class PlatformFlowTest extends TestCase
         $admin = $this->user('admin@example.com');
 
         $this->actingAs($admin)
-            ->post('/admin/users/' . $admin->id . '/toggle')
+            ->post('/admin/users/'.$admin->id.'/toggle')
             ->assertSessionHasErrors('user');
 
         $this->assertTrue((bool) $admin->fresh()->is_active);
@@ -103,7 +104,7 @@ class PlatformFlowTest extends TestCase
         $campaign = $this->campaign($brand);
 
         $this->actingAs($brand)
-            ->post('/campaigns/' . $campaign->id . '/apply', ['cover_letter' => 'I am a brand'])
+            ->post('/campaigns/'.$campaign->id.'/apply', ['cover_letter' => 'I am a brand'])
             ->assertStatus(403);
 
         $this->assertDatabaseMissing('applications', ['campaign_id' => $campaign->id]);
@@ -116,13 +117,13 @@ class PlatformFlowTest extends TestCase
         $closed = $this->campaign($brand, ['status' => 'completed']);
 
         $this->actingAs($creator)
-            ->post('/campaigns/' . $closed->id . '/apply', ['cover_letter' => 'late'])
+            ->post('/campaigns/'.$closed->id.'/apply', ['cover_letter' => 'late'])
             ->assertSessionHasErrors('apply');
 
         $open = $this->campaign($brand);
 
         $this->actingAs($creator)
-            ->post('/campaigns/' . $open->id . '/apply', ['proposed_budget' => 'lots'])
+            ->post('/campaigns/'.$open->id.'/apply', ['proposed_budget' => 'lots'])
             ->assertSessionHasErrors('proposed_budget');
 
         $this->assertDatabaseMissing('applications', ['campaign_id' => $open->id]);
@@ -135,7 +136,7 @@ class PlatformFlowTest extends TestCase
         $campaign = $this->campaign($brand);
 
         $this->actingAs($creator)
-            ->post('/campaigns/' . $campaign->id . '/apply', [
+            ->post('/campaigns/'.$campaign->id.'/apply', [
                 'cover_letter' => 'Hire me', 'proposed_budget' => 9000,
             ])->assertSessionHasNoErrors();
 
@@ -145,7 +146,7 @@ class PlatformFlowTest extends TestCase
         $application = Application::where('campaign_id', $campaign->id)->firstOrFail();
 
         $this->actingAs($brand)
-            ->post('/brand/applications/' . $application->id, ['status' => 'accepted'])
+            ->post('/brand/applications/'.$application->id, ['status' => 'accepted'])
             ->assertSessionHasNoErrors();
 
         $this->assertSame('accepted', $application->fresh()->status);
@@ -173,30 +174,30 @@ class PlatformFlowTest extends TestCase
         ]);
 
         $this->actingAs($creator)
-            ->post('/campaigns/' . $campaign->id . '/apply', ['proposed_budget' => 15000])
+            ->post('/campaigns/'.$campaign->id.'/apply', ['proposed_budget' => 15000])
             ->assertSessionHasNoErrors();
 
         $application = Application::where('campaign_id', $campaign->id)->firstOrFail();
 
         $this->actingAs($brand)
-            ->post('/brand/applications/' . $application->id, ['status' => 'accepted'])
+            ->post('/brand/applications/'.$application->id, ['status' => 'accepted'])
             ->assertSessionHasNoErrors();
 
         $this->assertSame(5000.0, $campaign->fresh()->topUpDue());
 
         // The brand cannot sign off before the agreed rate is fully funded.
         $this->actingAs($brand)
-            ->post('/brand/campaigns/' . $campaign->id . '/approve-work')
+            ->post('/brand/campaigns/'.$campaign->id.'/approve-work')
             ->assertSessionHasErrors('pay');
         $this->assertNull($payment->fresh()->release_requested_at);
 
         // Only the campaign owner can pay the balance.
         $this->actingAs($creator)
-            ->get('/campaigns/' . $campaign->id . '/topup')
+            ->get('/campaigns/'.$campaign->id.'/topup')
             ->assertStatus(403);
 
         $this->actingAs($brand)
-            ->get('/campaigns/' . $campaign->id . '/topup')
+            ->get('/campaigns/'.$campaign->id.'/topup')
             ->assertStatus(200);
 
         $topUp = PaymentTopup::where('campaign_id', $campaign->id)->firstOrFail();
@@ -233,7 +234,7 @@ class PlatformFlowTest extends TestCase
         $this->assertSame('15000.00', $payment->fresh()->amount);
 
         $this->actingAs($brand)
-            ->post('/brand/campaigns/' . $campaign->id . '/approve-work')
+            ->post('/brand/campaigns/'.$campaign->id.'/approve-work')
             ->assertSessionHasNoErrors();
         $this->assertNotNull($payment->fresh()->release_requested_at);
     }
@@ -247,7 +248,7 @@ class PlatformFlowTest extends TestCase
         $brand = $this->user('finleap@example.com');
         $campaign = $this->campaign($brand, ['funded_at' => null]);
 
-        $this->actingAs($brand)->get('/campaigns/' . $campaign->id . '/pay')->assertStatus(200);
+        $this->actingAs($brand)->get('/campaigns/'.$campaign->id.'/pay')->assertStatus(200);
 
         $payment = Payment::where('campaign_id', $campaign->id)->firstOrFail();
         $this->assertNull($payment->creator_id);
@@ -276,7 +277,7 @@ class PlatformFlowTest extends TestCase
         $campaign = $this->campaign($brand, ['funded_at' => null]);
 
         $this->actingAs($brand)
-            ->get('/campaigns/' . $campaign->id . '/pay')
+            ->get('/campaigns/'.$campaign->id.'/pay')
             ->assertSessionHasErrors('pay');
 
         $this->assertDatabaseMissing('payments', ['campaign_id' => $campaign->id]);
@@ -295,15 +296,15 @@ class PlatformFlowTest extends TestCase
         $visible = $this->actingAs($creator)->get('/campaigns')->viewData('campaigns')->pluck('id');
         $this->assertFalse($visible->contains($campaign->id));
 
-        $this->actingAs($creator)->get('/campaigns/' . $campaign->id)->assertStatus(404);
+        $this->actingAs($creator)->get('/campaigns/'.$campaign->id)->assertStatus(404);
         $this->actingAs($creator)
-            ->post('/campaigns/' . $campaign->id . '/apply', ['cover_letter' => 'pick me'])
+            ->post('/campaigns/'.$campaign->id.'/apply', ['cover_letter' => 'pick me'])
             ->assertSessionHasErrors('apply');
 
         $this->assertDatabaseMissing('applications', ['campaign_id' => $campaign->id]);
 
         // The brand that posted it can still open it to pay.
-        $this->actingAs($brand)->get('/campaigns/' . $campaign->id)->assertStatus(200);
+        $this->actingAs($brand)->get('/campaigns/'.$campaign->id)->assertStatus(200);
     }
 
     public function test_only_the_platform_releases_money_after_the_brand_approves(): void
@@ -328,17 +329,17 @@ class PlatformFlowTest extends TestCase
 
         // Brands cannot pay the creator themselves any more.
         $this->actingAs($brand)
-            ->post('/admin/payments/' . $payment->id . '/release')
+            ->post('/admin/payments/'.$payment->id.'/release')
             ->assertStatus(403);
 
         // The platform waits for the brand's approval.
         $this->actingAs($admin)
-            ->post('/admin/payments/' . $payment->id . '/release')
+            ->post('/admin/payments/'.$payment->id.'/release')
             ->assertSessionHasErrors('pay');
         $this->assertSame('escrow', $payment->fresh()->status);
 
         $this->actingAs($brand)
-            ->post('/brand/campaigns/' . $campaign->id . '/approve-work')
+            ->post('/brand/campaigns/'.$campaign->id.'/approve-work')
             ->assertSessionHasNoErrors();
 
         $this->assertNotNull($payment->fresh()->release_requested_at);
@@ -347,7 +348,7 @@ class PlatformFlowTest extends TestCase
         $kaamBefore = (int) $creator->fresh()->kaam_count;
 
         $this->actingAs($admin)
-            ->post('/admin/payments/' . $payment->id . '/release')
+            ->post('/admin/payments/'.$payment->id.'/release')
             ->assertSessionHasNoErrors();
 
         $payment->refresh();
@@ -370,7 +371,7 @@ class PlatformFlowTest extends TestCase
             'campaign_id' => $campaign->id, 'creator_id' => $creator->id, 'status' => 'accepted',
         ]);
 
-        $this->actingAs($brand)->get('/campaigns/' . $campaign->id . '/pay')->assertStatus(200);
+        $this->actingAs($brand)->get('/campaigns/'.$campaign->id.'/pay')->assertStatus(200);
 
         $payment = Payment::where('campaign_id', $campaign->id)->firstOrFail();
         $this->assertSame($creator->id, $payment->creator_id);
@@ -424,12 +425,12 @@ class PlatformFlowTest extends TestCase
         $milestone = Milestone::where('campaign_id', $campaign->id)->where('title', 'Draft')->firstOrFail();
         $this->assertSame($creator->id, $milestone->creator_id);
 
-        $this->actingAs($creator)->post('/creator/milestones/' . $milestone->id, ['status' => 'in-progress'])
+        $this->actingAs($creator)->post('/creator/milestones/'.$milestone->id, ['status' => 'in-progress'])
             ->assertSessionHasNoErrors();
-        $this->actingAs($creator)->post('/creator/milestones/' . $milestone->id, [
+        $this->actingAs($creator)->post('/creator/milestones/'.$milestone->id, [
             'status' => 'submitted', 'delivery_url' => 'https://example.com/work',
         ])->assertSessionHasNoErrors();
-        $this->actingAs($brand)->post('/brand/milestones/' . $milestone->id . '/review', ['status' => 'approved'])
+        $this->actingAs($brand)->post('/brand/milestones/'.$milestone->id.'/review', ['status' => 'approved'])
             ->assertSessionHasNoErrors();
 
         $this->assertSame('approved', $milestone->fresh()->status);
@@ -478,7 +479,7 @@ class PlatformFlowTest extends TestCase
         $campaign = $this->campaign($brand, ['funded_at' => null]);
 
         $this->actingAs($brand)
-            ->get('/campaigns/' . $campaign->id . '/pay')
+            ->get('/campaigns/'.$campaign->id.'/pay')
             ->assertSessionHasErrors('pay');
 
         $this->assertDatabaseMissing('payments', ['campaign_id' => $campaign->id]);
@@ -512,7 +513,7 @@ class PlatformFlowTest extends TestCase
         $brand = $this->user('finleap@example.com');
         $campaign = $this->campaign($brand, ['funded_at' => null]);
 
-        $this->actingAs($brand)->get('/campaigns/' . $campaign->id . '/pay')->assertStatus(200);
+        $this->actingAs($brand)->get('/campaigns/'.$campaign->id.'/pay')->assertStatus(200);
 
         config(['razorpay.key_secret' => 'testsecret']);
         $signature = hash_hmac('sha256', 'order_twice|pay_twice', 'testsecret');

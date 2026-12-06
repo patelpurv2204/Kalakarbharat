@@ -12,6 +12,7 @@ use App\Models\PayoutRequest;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 
 class DashboardController extends Controller
@@ -76,7 +77,7 @@ class DashboardController extends Controller
             'status' => 'nullable|in:active,suspended',
         ]);
 
-        $term = '%' . trim((string) $request->query('q')) . '%';
+        $term = '%'.trim((string) $request->query('q')).'%';
 
         $users = User::query()
             ->when(filled($request->query('q')), function ($query) use ($term) {
@@ -106,8 +107,9 @@ class DashboardController extends Controller
             return back()->withErrors(['user' => 'Only a super admin can change another super admin.']);
         }
 
-        $user->update(['is_active' => !$user->is_active]);
-        return back()->with('success', "User {$user->name} has been " . ($user->is_active ? 'activated' : 'suspended') . ".");
+        $user->update(['is_active' => ! $user->is_active]);
+
+        return back()->with('success', "User {$user->name} has been ".($user->is_active ? 'activated' : 'suspended').'.');
     }
 
     public function reports()
@@ -168,7 +170,7 @@ class DashboardController extends Controller
     /**
      * One row per person with the money and work totals that matter.
      *
-     * @return array{0: \Illuminate\Support\Collection, 1: array}
+     * @return array{0: Collection, 1: array}
      */
     private function perUserBreakdown()
     {

@@ -7,6 +7,7 @@ use App\Mail\PasswordResetMail;
 use App\Mail\WelcomeMail;
 use App\Models\Campaign;
 use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
@@ -19,7 +20,7 @@ class EmailVerificationTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(\Database\Seeders\DatabaseSeeder::class);
+        $this->seed(DatabaseSeeder::class);
     }
 
     private function user(string $email): User
@@ -47,10 +48,10 @@ class EmailVerificationTest extends TestCase
         ]);
 
         $this->actingAs($brand)->get('/brand/post')->assertRedirect('/email/verify');
-        $this->actingAs($brand)->get('/campaigns/' . $campaign->id . '/pay')->assertRedirect('/email/verify');
+        $this->actingAs($brand)->get('/campaigns/'.$campaign->id.'/pay')->assertRedirect('/email/verify');
 
         $this->actingAs($creator)
-            ->post('/campaigns/' . $campaign->id . '/apply', ['cover_letter' => 'Hi'])
+            ->post('/campaigns/'.$campaign->id.'/apply', ['cover_letter' => 'Hi'])
             ->assertRedirect('/email/verify');
 
         $this->actingAs($creator)->post('/creator/payouts', ['amount' => 1000])->assertRedirect('/email/verify');

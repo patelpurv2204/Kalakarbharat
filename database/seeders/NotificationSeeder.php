@@ -13,7 +13,9 @@ class NotificationSeeder extends Seeder
         $creators = User::where('role', 'creator')->get();
         $brands = User::where('role', 'brand')->get();
 
-        if ($creators->isEmpty() || $brands->isEmpty()) return;
+        if ($creators->isEmpty() || $brands->isEmpty()) {
+            return;
+        }
 
         // --- Notifications for Creator 1 (Ritu) ---
         Notification::createFor(
@@ -79,7 +81,7 @@ class NotificationSeeder extends Seeder
             userId: $brands[0]->id,
             type: 'application',
             title: 'applied to your campaign Brand Identity for FinLeap',
-            body: $creators[0]->name . ' (illustration) wants to work on this.',
+            body: $creators[0]->name.' (illustration) wants to work on this.',
             icon: '📋',
             link: '/brand/applicants',
             fromUserId: $creators[0]->id
@@ -88,7 +90,7 @@ class NotificationSeeder extends Seeder
             userId: $brands[0]->id,
             type: 'application',
             title: 'applied to your campaign App UI/UX Redesign',
-            body: $creators[2]->name . ' (uiux) wants to work on this.',
+            body: $creators[2]->name.' (uiux) wants to work on this.',
             icon: '📋',
             link: '/brand/applicants',
             fromUserId: $creators[2]->id
@@ -99,7 +101,7 @@ class NotificationSeeder extends Seeder
             userId: $brands[1]->id,
             type: 'application',
             title: 'applied to your campaign Explainer Animation',
-            body: $creators[1]->name . ' (animation) wants to work on this.',
+            body: $creators[1]->name.' (animation) wants to work on this.',
             icon: '📋',
             link: '/brand/applicants',
             fromUserId: $creators[1]->id

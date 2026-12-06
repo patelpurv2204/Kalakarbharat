@@ -7,6 +7,7 @@ use App\Models\Campaign;
 use App\Models\Delivery;
 use App\Models\Milestone;
 use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -20,7 +21,7 @@ class DownloadPolicyTest extends TestCase
     {
         parent::setUp();
         Storage::fake('local');
-        $this->seed(\Database\Seeders\DatabaseSeeder::class);
+        $this->seed(DatabaseSeeder::class);
     }
 
     private function user(string $email): User
@@ -32,7 +33,7 @@ class DownloadPolicyTest extends TestCase
     {
         $campaign = Campaign::create([
             'brand_id' => $brand->id,
-            'title' => 'Private files ' . uniqid(),
+            'title' => 'Private files '.uniqid(),
             'description' => 'Testing downloads',
             'craft' => 'illustration',
             'budget' => 10000,
@@ -59,7 +60,7 @@ class DownloadPolicyTest extends TestCase
         $admin = $this->user('admin@example.com');
         $campaign = $this->hiredCampaign($brand, $creator);
 
-        $this->actingAs($creator)->post('/creator/projects/' . $campaign->id . '/upload', [
+        $this->actingAs($creator)->post('/creator/projects/'.$campaign->id.'/upload', [
             'work_file' => UploadedFile::fake()->create('deliverable.pdf', 120, 'application/pdf'),
             'note' => 'First cut',
         ])->assertSessionHasNoErrors();
@@ -68,10 +69,10 @@ class DownloadPolicyTest extends TestCase
         Storage::disk('local')->assertExists($delivery->file_path);
         Storage::disk('public')->assertMissing($delivery->file_path);
 
-        $this->actingAs($creator)->get('/downloads/deliveries/' . $delivery->id)->assertOk();
-        $this->actingAs($brand)->get('/downloads/deliveries/' . $delivery->id)->assertOk();
-        $this->actingAs($admin)->get('/downloads/deliveries/' . $delivery->id)->assertOk();
-        $this->actingAs($outsider)->get('/downloads/deliveries/' . $delivery->id)->assertStatus(403);
+        $this->actingAs($creator)->get('/downloads/deliveries/'.$delivery->id)->assertOk();
+        $this->actingAs($brand)->get('/downloads/deliveries/'.$delivery->id)->assertOk();
+        $this->actingAs($admin)->get('/downloads/deliveries/'.$delivery->id)->assertOk();
+        $this->actingAs($outsider)->get('/downloads/deliveries/'.$delivery->id)->assertStatus(403);
     }
 
     public function test_an_unrelated_brand_cannot_download_work_files(): void
@@ -92,7 +93,7 @@ class DownloadPolicyTest extends TestCase
             'file_size' => 7,
         ]);
 
-        $this->actingAs($otherBrand)->get('/downloads/deliveries/' . $delivery->id)->assertStatus(403);
+        $this->actingAs($otherBrand)->get('/downloads/deliveries/'.$delivery->id)->assertStatus(403);
     }
 
     public function test_milestone_files_are_streamed_privately_to_the_brand_and_creator(): void
@@ -114,9 +115,9 @@ class DownloadPolicyTest extends TestCase
             'delivery_file_name' => 'logo.ai',
         ]);
 
-        $this->actingAs($creator)->get('/downloads/milestones/' . $milestone->id)->assertOk();
-        $this->actingAs($brand)->get('/downloads/milestones/' . $milestone->id)->assertOk();
-        $this->actingAs($outsider)->get('/downloads/milestones/' . $milestone->id)->assertStatus(403);
+        $this->actingAs($creator)->get('/downloads/milestones/'.$milestone->id)->assertOk();
+        $this->actingAs($brand)->get('/downloads/milestones/'.$milestone->id)->assertOk();
+        $this->actingAs($outsider)->get('/downloads/milestones/'.$milestone->id)->assertStatus(403);
     }
 
     public function test_a_missing_private_file_returns_404_instead_of_leaking_a_path(): void
@@ -134,6 +135,6 @@ class DownloadPolicyTest extends TestCase
             'file_size' => 1,
         ]);
 
-        $this->actingAs($brand)->get('/downloads/deliveries/' . $delivery->id)->assertStatus(404);
+        $this->actingAs($brand)->get('/downloads/deliveries/'.$delivery->id)->assertStatus(404);
     }
 }

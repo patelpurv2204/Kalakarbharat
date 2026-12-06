@@ -1,8 +1,8 @@
 <?php
 
+use App\Http\Middleware\EnsureAdminCan;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\EnsureUserIsAdmin;
-use App\Http\Middleware\EnsureAdminCan;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;

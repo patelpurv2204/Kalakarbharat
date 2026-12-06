@@ -64,10 +64,10 @@ class SeedAvatars extends Command
     private function avatarFor(User $user): string
     {
         $photo = self::DEMO_PHOTOS[$user->email] ?? null;
-        $source = $photo ? public_path('assets/images/creators/' . $photo) : null;
+        $source = $photo ? public_path('assets/images/creators/'.$photo) : null;
 
         if ($source && is_file($source)) {
-            $path = 'avatars/seed-' . $photo;
+            $path = 'avatars/seed-'.$photo;
 
             if (! Storage::disk('public')->exists($path)) {
                 Storage::disk('public')->put($path, file_get_contents($source));

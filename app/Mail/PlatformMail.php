@@ -21,8 +21,7 @@ class PlatformMail extends Mailable
         public ?string $bodyText = null,
         public ?string $actionUrl = null,
         public ?string $recipientName = null,
-    ) {
-    }
+    ) {}
 
     public function envelope(): Envelope
     {

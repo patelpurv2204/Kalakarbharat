@@ -2,16 +2,15 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-use App\Models\Campaign;
 use App\Models\Application;
-use App\Models\Payment;
+use App\Models\Campaign;
 use App\Models\Milestone;
+use App\Models\Payment;
+use App\Models\User;
 use App\Support\AvatarArt;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
-use Database\Seeders\NotificationSeeder;
 
 class DatabaseSeeder extends Seeder
 {
@@ -269,10 +268,10 @@ class DatabaseSeeder extends Seeder
             }
 
             $photo = $seedPhotos[$user->email] ?? null;
-            $source = $photo ? public_path('assets/images/creators/' . $photo) : null;
+            $source = $photo ? public_path('assets/images/creators/'.$photo) : null;
 
             if ($source && is_file($source)) {
-                $path = 'avatars/seed-' . $photo;
+                $path = 'avatars/seed-'.$photo;
                 Storage::disk('public')->put($path, file_get_contents($source));
                 $user->avatar = $path;
             } else {

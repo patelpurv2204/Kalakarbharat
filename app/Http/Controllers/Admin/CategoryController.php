@@ -42,7 +42,7 @@ class CategoryController extends Controller
         $suffix = 2;
 
         while (Category::where('slug', $slug)->exists()) {
-            $slug = $base . '-' . $suffix++;
+            $slug = $base.'-'.$suffix++;
         }
 
         Category::create([
@@ -61,7 +61,7 @@ class CategoryController extends Controller
     {
         $category->update(['is_active' => ! $category->is_active]);
 
-        return back()->with('success', "Category {$category->name} " . ($category->is_active ? 'is now visible.' : 'is now hidden.'));
+        return back()->with('success', "Category {$category->name} ".($category->is_active ? 'is now visible.' : 'is now hidden.'));
     }
 
     public function destroy(Category $category)

@@ -10,6 +10,7 @@ use App\Models\Notification;
 use App\Models\Payment;
 use App\Models\PaymentTopup;
 use App\Models\User;
+use App\Support\Mailer;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\JsonResponse;
@@ -56,7 +57,7 @@ class PaymentController extends Controller
         $payment = Payment::where('campaign_id', $campaign->id)
             ->where('status', 'pending')
             ->latest()
-            ->first() ?? new Payment();
+            ->first() ?? new Payment;
 
         $payment->fill([
             'campaign_id' => $campaign->id,
@@ -73,7 +74,7 @@ class PaymentController extends Controller
             $response = $this->gateway()->post('https://api.razorpay.com/v1/orders', [
                 'amount' => (int) round($amount * 100),
                 'currency' => config('razorpay.currency', 'INR'),
-                'receipt' => 'kaam-' . $campaign->id . '-' . now()->timestamp,
+                'receipt' => 'kaam-'.$campaign->id.'-'.now()->timestamp,
                 // Without this the money can stay merely authorised instead of
                 // actually captured into the platform account.
                 'payment_capture' => 1,
@@ -91,7 +92,7 @@ class PaymentController extends Controller
             $message = 'Could not reach Razorpay. Check your internet connection and try again.';
 
             if (config('app.debug')) {
-                $message .= ' (' . mb_substr($e->getMessage(), 0, 180) . ')';
+                $message .= ' ('.mb_substr($e->getMessage(), 0, 180).')';
             }
 
             return back()->withErrors(['pay' => $message]);
@@ -110,7 +111,7 @@ class PaymentController extends Controller
 
             $message = match (true) {
                 $response->status() === 401 => 'Razorpay rejected the API keys. Check RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET (test keys only work in test mode).',
-                $response->status() === 400 => 'Razorpay could not create the order' . ($reason ? ': ' . $reason : '.'),
+                $response->status() === 400 => 'Razorpay could not create the order'.($reason ? ': '.$reason : '.'),
                 default => 'The payment gateway is unavailable right now. Please try again in a moment.',
             };
 
@@ -162,7 +163,7 @@ class PaymentController extends Controller
         $topUp = PaymentTopup::where('campaign_id', $campaign->id)
             ->where('status', 'pending')
             ->latest()
-            ->first() ?? new PaymentTopup();
+            ->first() ?? new PaymentTopup;
 
         $topUp->fill([
             'campaign_id' => $campaign->id,
@@ -178,7 +179,7 @@ class PaymentController extends Controller
             $response = $this->gateway()->post('https://api.razorpay.com/v1/orders', [
                 'amount' => (int) round($due * 100),
                 'currency' => config('razorpay.currency', 'INR'),
-                'receipt' => 'topup-' . $campaign->id . '-' . now()->timestamp,
+                'receipt' => 'topup-'.$campaign->id.'-'.now()->timestamp,
                 'payment_capture' => 1,
                 'notes' => [
                     'campaign_id' => (string) $campaign->id,
@@ -195,7 +196,7 @@ class PaymentController extends Controller
             $message = 'Could not reach Razorpay. Check your internet connection and try again.';
 
             if (config('app.debug')) {
-                $message .= ' (' . mb_substr($e->getMessage(), 0, 180) . ')';
+                $message .= ' ('.mb_substr($e->getMessage(), 0, 180).')';
             }
 
             return back()->withErrors(['pay' => $message]);
@@ -214,7 +215,7 @@ class PaymentController extends Controller
 
             $message = match (true) {
                 $response->status() === 401 => 'Razorpay rejected the API keys. Check RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET (test keys only work in test mode).',
-                $response->status() === 400 => 'Razorpay could not create the order' . ($reason ? ': ' . $reason : '.'),
+                $response->status() === 400 => 'Razorpay could not create the order'.($reason ? ': '.$reason : '.'),
                 default => 'The payment gateway is unavailable right now. Please try again in a moment.',
             };
 
@@ -269,7 +270,7 @@ class PaymentController extends Controller
         // HMAC-SHA256 signature check — proves the payment is genuine
         $expected = hash_hmac(
             'sha256',
-            $request->razorpay_order_id . '|' . $request->razorpay_payment_id,
+            $request->razorpay_order_id.'|'.$request->razorpay_payment_id,
             trim((string) config('razorpay.key_secret'))
         );
 
@@ -278,7 +279,7 @@ class PaymentController extends Controller
 
             return redirect()
                 ->route('payments')
-                ->withErrors(['pay' => 'Payment verification failed. If money was deducted, contact support with payment id ' . $request->razorpay_payment_id . '.']);
+                ->withErrors(['pay' => 'Payment verification failed. If money was deducted, contact support with payment id '.$request->razorpay_payment_id.'.']);
         }
 
         $payment = Payment::where('razorpay_order_id', $request->razorpay_order_id)
@@ -300,7 +301,7 @@ class PaymentController extends Controller
 
             return redirect()
                 ->route('payments')
-                ->withErrors(['pay' => 'We could not match this payment to your order. If money was deducted, keep payment id ' . $request->razorpay_payment_id . ' and contact support.']);
+                ->withErrors(['pay' => 'We could not match this payment to your order. If money was deducted, keep payment id '.$request->razorpay_payment_id.' and contact support.']);
         }
 
         $order = $payment ?? $topUp;
@@ -321,7 +322,7 @@ class PaymentController extends Controller
         if (! $order->campaign) {
             return redirect()
                 ->route('payments')
-                ->withErrors(['pay' => 'The kaam for this payment no longer exists. Contact support with payment id ' . $request->razorpay_payment_id . '.']);
+                ->withErrors(['pay' => 'The kaam for this payment no longer exists. Contact support with payment id '.$request->razorpay_payment_id.'.']);
         }
 
         // Safe to re-submit: never double-count a payment.
@@ -355,7 +356,7 @@ class PaymentController extends Controller
 
         return redirect()
             ->route('payments')
-            ->with('success', '₹' . number_format((float) $topUp->amount) . ' received and added to the escrow for this kaam.');
+            ->with('success', '₹'.number_format((float) $topUp->amount).' received and added to the escrow for this kaam.');
     }
 
     /**
@@ -446,7 +447,7 @@ class PaymentController extends Controller
 
         if ($due > 0) {
             return back()->withErrors([
-                'pay' => 'Pay the remaining ₹' . number_format($due) . ' agreed with the creator before approving the work.',
+                'pay' => 'Pay the remaining ₹'.number_format($due).' agreed with the creator before approving the work.',
             ]);
         }
 
@@ -469,15 +470,15 @@ class PaymentController extends Controller
         Notification::createFor(
             userId: $payment->creator_id,
             type: 'payment',
-            title: 'Work approved for ' . $campaign->title,
-            body: 'The brand approved your work. The platform will release ₹' . number_format((float) $payment->net) . ' to you.',
+            title: 'Work approved for '.$campaign->title,
+            body: 'The brand approved your work. The platform will release ₹'.number_format((float) $payment->net).' to you.',
             icon: '✅',
             link: '/payments',
             fromUserId: $user->id
         );
 
         if ($payment->creator) {
-            \App\Support\Mailer::deliver($payment->creator, new WorkApprovedMail(
+            Mailer::deliver($payment->creator, new WorkApprovedMail(
                 $payment->creator->name,
                 $campaign->title,
                 (float) $payment->net
@@ -488,8 +489,8 @@ class PaymentController extends Controller
             Notification::createFor(
                 userId: $admin->id,
                 type: 'payment',
-                title: 'Payout ready to release: ' . $campaign->title,
-                body: 'The brand approved the work. ₹' . number_format((float) $payment->net) . ' is waiting to be released to the creator.',
+                title: 'Payout ready to release: '.$campaign->title,
+                body: 'The brand approved the work. ₹'.number_format((float) $payment->net).' is waiting to be released to the creator.',
                 icon: '💸',
                 link: '/admin/payouts',
                 fromUserId: $user->id
@@ -523,7 +524,7 @@ class PaymentController extends Controller
             $campaign->forceFill(['funded_at' => now()])->save();
 
             if ($campaign->brand) {
-                \App\Support\Mailer::deliver($campaign->brand, new CampaignFundedMail(
+                Mailer::deliver($campaign->brand, new CampaignFundedMail(
                     $campaign->brand->name,
                     $campaign->title,
                     (float) $payment->amount
@@ -536,8 +537,8 @@ class PaymentController extends Controller
             Notification::createFor(
                 userId: $payment->creator_id,
                 type: 'payment',
-                title: 'Payment funded for ' . $campaign->title,
-                body: '₹' . number_format((float) $payment->net) . ' is now secured in escrow for you.',
+                title: 'Payment funded for '.$campaign->title,
+                body: '₹'.number_format((float) $payment->net).' is now secured in escrow for you.',
                 icon: '💰',
                 link: '/payments',
                 fromUserId: $payment->brand_id
@@ -578,8 +579,8 @@ class PaymentController extends Controller
             Notification::createFor(
                 userId: $campaign->brand_id,
                 type: 'payment',
-                title: 'Agreed balance paid for ' . $campaign->title,
-                body: '₹' . number_format((float) $topUp->amount) . ' was added to the escrow, so the creator is fully funded at the agreed rate.',
+                title: 'Agreed balance paid for '.$campaign->title,
+                body: '₹'.number_format((float) $topUp->amount).' was added to the escrow, so the creator is fully funded at the agreed rate.',
                 icon: '💰',
                 link: '/payments',
                 fromUserId: $topUp->brand_id

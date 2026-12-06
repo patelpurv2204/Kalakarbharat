@@ -32,15 +32,15 @@ class CleanupStaleCampaigns extends Command
                 Notification::createFor(
                     userId: $campaign->brand->id,
                     type: 'campaign',
-                    title: 'Kaam closed: ' . $campaign->title,
-                    body: 'This kaam stayed unfunded for ' . $days . ' days, so it was closed. Post it again whenever you are ready.',
+                    title: 'Kaam closed: '.$campaign->title,
+                    body: 'This kaam stayed unfunded for '.$days.' days, so it was closed. Post it again whenever you are ready.',
                     icon: '🗂',
                     link: '/brand/campaigns'
                 );
             }
         }
 
-        $this->info('Closed ' . $campaigns->count() . ' stale unfunded kaam.');
+        $this->info('Closed '.$campaigns->count().' stale unfunded kaam.');
 
         return self::SUCCESS;
     }

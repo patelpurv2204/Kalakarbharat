@@ -8,7 +8,7 @@ class PayoutApprovedMail extends PlatformMail
     {
         parent::__construct(
             headline: 'Withdrawal approved',
-            bodyText: 'Your ₹' . number_format($amount) . ' withdrawal was approved and will be transferred to your saved UPI/bank details shortly.',
+            bodyText: 'Your ₹'.number_format($amount).' withdrawal was approved and will be transferred to your saved UPI/bank details shortly.',
             actionUrl: url('/creator/payouts'),
             recipientName: $creatorName,
         );

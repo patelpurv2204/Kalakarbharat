@@ -1,24 +1,24 @@
 <?php
 
-use App\Http\Controllers\LandingController;
-use App\Http\Controllers\AuthController;
-use App\Http\Controllers\PasswordResetController;
-use App\Http\Controllers\SharedController;
-use App\Http\Controllers\PaymentController;
-use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\AccountController;
-use App\Http\Controllers\NotificationController;
-use App\Http\Controllers\MessageController;
-use App\Http\Controllers\EmailVerificationController;
-use App\Http\Controllers\DownloadController;
-use App\Http\Controllers\NotificationPreferenceController;
-use App\Http\Controllers\Creator\DashboardController as CreatorController;
-use App\Http\Controllers\Brand\DashboardController as BrandController;
-use App\Http\Controllers\Admin\DashboardController as AdminController;
 use App\Http\Controllers\Admin\CategoryController;
-use App\Http\Controllers\Admin\UserController;
-use App\Http\Controllers\Admin\PayoutRequestController;
+use App\Http\Controllers\Admin\DashboardController as AdminController;
 use App\Http\Controllers\Admin\KycController;
+use App\Http\Controllers\Admin\PayoutRequestController;
+use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\Brand\DashboardController as BrandController;
+use App\Http\Controllers\Creator\DashboardController as CreatorController;
+use App\Http\Controllers\DownloadController;
+use App\Http\Controllers\EmailVerificationController;
+use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\LandingController;
+use App\Http\Controllers\MessageController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\NotificationPreferenceController;
+use App\Http\Controllers\PasswordResetController;
+use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\SharedController;
 use Illuminate\Support\Facades\Route;
 
 // --- Public Landing Pages ---

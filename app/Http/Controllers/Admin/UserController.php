@@ -30,7 +30,7 @@ class UserController extends Controller
 
         $users = User::query()
             ->when($request->filled('q'), function ($query) use ($request) {
-                $term = '%' . $request->q . '%';
+                $term = '%'.$request->q.'%';
                 $query->where(function ($inner) use ($term) {
                     $inner->where('name', 'like', $term)
                         ->orWhere('email', 'like', $term)
@@ -133,7 +133,7 @@ class UserController extends Controller
         }
 
         $request->validate([
-            'admin_role' => ['required', 'in:' . implode(',', array_keys(User::ADMIN_ROLES))],
+            'admin_role' => ['required', 'in:'.implode(',', array_keys(User::ADMIN_ROLES))],
         ]);
 
         $user->update([
@@ -146,7 +146,7 @@ class UserController extends Controller
         // away which pages this new admin can open.
         return redirect()
             ->route('admin.users.access', $user)
-            ->with('success', "{$user->name} is now a " . User::ADMIN_ROLES[$request->admin_role] . '. Choose the pages they can open below.');
+            ->with('success', "{$user->name} is now a ".User::ADMIN_ROLES[$request->admin_role].'. Choose the pages they can open below.');
     }
 
     /**
@@ -171,7 +171,7 @@ class UserController extends Controller
             'admin_permissions' => null,
         ]);
 
-        return back()->with('success', "{$user->name} is now a " . ucfirst($request->role) . '.');
+        return back()->with('success', "{$user->name} is now a ".ucfirst($request->role).'.');
     }
 
     /**
@@ -187,7 +187,7 @@ class UserController extends Controller
         }
 
         $request->validate([
-            'admin_role' => ['required', 'in:' . implode(',', array_keys(User::ADMIN_ROLES))],
+            'admin_role' => ['required', 'in:'.implode(',', array_keys(User::ADMIN_ROLES))],
         ]);
 
         // Changing the role resets any hand-picked pages so the new role's
@@ -197,7 +197,7 @@ class UserController extends Controller
             'admin_permissions' => null,
         ]);
 
-        return back()->with('success', "{$user->name} is now a " . User::ADMIN_ROLES[$request->admin_role] . '. Their pages follow that role\'s preset.');
+        return back()->with('success', "{$user->name} is now a ".User::ADMIN_ROLES[$request->admin_role].'. Their pages follow that role\'s preset.');
     }
 
     /**
@@ -229,9 +229,9 @@ class UserController extends Controller
         }
 
         $request->validate([
-            'admin_role' => ['required', 'in:' . implode(',', array_keys(User::ADMIN_ROLES))],
+            'admin_role' => ['required', 'in:'.implode(',', array_keys(User::ADMIN_ROLES))],
             'pages' => ['nullable', 'array'],
-            'pages.*' => ['string', 'in:' . implode(',', array_keys(User::ADMIN_SECTIONS))],
+            'pages.*' => ['string', 'in:'.implode(',', array_keys(User::ADMIN_SECTIONS))],
         ]);
 
         $pages = array_values(array_unique(array_intersect(

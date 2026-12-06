@@ -2,13 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Mail\ApplicationReceivedMail;
 use App\Mail\NotificationDigestMail;
-use App\Models\Application;
 use App\Models\Campaign;
 use App\Models\Conversation;
 use App\Models\Notification;
 use App\Models\NotificationPreference;
 use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
@@ -20,7 +21,7 @@ class NotificationPreferenceTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(\Database\Seeders\DatabaseSeeder::class);
+        $this->seed(DatabaseSeeder::class);
     }
 
     private function user(string $email): User
@@ -75,7 +76,7 @@ class NotificationPreferenceTest extends TestCase
         $before = Notification::where('user_id', $brand->id)->count();
 
         $this->actingAs($creator)
-            ->post('/messages/' . $conversation->id . '/send', ['body' => 'Muted hello'])
+            ->post('/messages/'.$conversation->id.'/send', ['body' => 'Muted hello'])
             ->assertSessionHasNoErrors();
 
         $this->assertSame($before, Notification::where('user_id', $brand->id)->count());
@@ -110,11 +111,11 @@ class NotificationPreferenceTest extends TestCase
         $before = Notification::where('user_id', $brand->id)->count();
 
         $this->actingAs($creator)
-            ->post('/campaigns/' . $campaign->id . '/apply', ['cover_letter' => 'Hire me'])
+            ->post('/campaigns/'.$campaign->id.'/apply', ['cover_letter' => 'Hire me'])
             ->assertSessionHasNoErrors();
 
         $this->assertSame($before, Notification::where('user_id', $brand->id)->count());
-        Mail::assertQueued(\App\Mail\ApplicationReceivedMail::class);
+        Mail::assertQueued(ApplicationReceivedMail::class);
     }
 
     public function test_the_digest_goes_only_to_opted_in_people_with_unread_items(): void

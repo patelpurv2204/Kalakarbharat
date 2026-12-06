@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\Request;
 
@@ -42,10 +43,10 @@ class EmailVerificationController extends Controller
 
         $user->sendEmailVerificationNotification();
 
-        return back()->with('success', 'A fresh verification link is on its way to ' . $user->email . '.');
+        return back()->with('success', 'A fresh verification link is on its way to '.$user->email.'.');
     }
 
-    private function dashboardRoute(\App\Models\User $user): string
+    private function dashboardRoute(User $user): string
     {
         return match (true) {
             $user->isAdmin() => 'admin.dashboard',

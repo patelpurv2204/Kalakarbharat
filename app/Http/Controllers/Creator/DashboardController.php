@@ -8,11 +8,16 @@ use App\Mail\WorkSubmittedMail;
 use App\Models\Application;
 use App\Models\Campaign;
 use App\Models\Category;
+use App\Models\Delivery;
 use App\Models\Milestone;
 use App\Models\Notification;
 use App\Models\Payment;
 use App\Models\PayoutRequest;
 use App\Models\Review;
+use App\Models\User;
+use App\Rules\ValidPincode;
+use App\Support\Mailer;
+use App\Support\Pincode;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -40,29 +45,29 @@ class DashboardController extends Controller
             ->take(5)
             ->get();
 
-            // Kaam the creator is actively delivering on — otherwise the milestones
+        // Kaam the creator is actively delivering on — otherwise the milestones
         // page is the brand-only approval board and would 403 this creator.
         $activeCampaigns = $user->applications()
             ->where('status', 'accepted')
-            ->whereHas('campaign', fn($q) => $q->whereNotNull('funded_at'))
+            ->whereHas('campaign', fn ($q) => $q->whereNotNull('funded_at'))
             ->with('campaign')
             ->orderByDesc(
-                DB::raw("COALESCE(
+                DB::raw('COALESCE(
                     (SELECT MAX(m2.created_at) FROM milestones AS m2
                      WHERE m2.campaign_id = applications.campaign_id),
-                    applications.created_at)")
+                    applications.created_at)')
             )
             ->limit(3)
             ->get()
-            ->each(fn(Application $app) => $app->campaign->load([
-                'milestones' => fn($q) => $q->withCount('deliveries'),
+            ->each(fn (Application $app) => $app->campaign->load([
+                'milestones' => fn ($q) => $q->withCount('deliveries'),
             ]));
 
-        $msCountByCampaign = $activeCampaigns->mapWithKeys(fn(Application $app) => [
-            $app->campaign->id => $app->campaign->milestones->sum(fn(Milestone $m) => $m->deliveries_count ?? 0),
+        $msCountByCampaign = $activeCampaigns->mapWithKeys(fn (Application $app) => [
+            $app->campaign->id => $app->campaign->milestones->sum(fn (Milestone $m) => $m->deliveries_count ?? 0),
         ]);
-        $totalByCampaign = $activeCampaigns->mapWithKeys(fn(Application $app) => [
-            $app->campaign->id => max(1, $app->campaign->milestones->sum(fn(Milestone $m) => 1)),
+        $totalByCampaign = $activeCampaigns->mapWithKeys(fn (Application $app) => [
+            $app->campaign->id => max(1, $app->campaign->milestones->sum(fn (Milestone $m) => 1)),
         ]);
 
         return view('pages.creator.dashboard', compact(
@@ -83,7 +88,7 @@ class DashboardController extends Controller
             ->get();
 
         $campaigns = Campaign::where('status', 'open')
-            ->when($user->pincode, fn($q, $pincode) => $q->orderByRaw(
+            ->when($user->pincode, fn ($q, $pincode) => $q->orderByRaw(
                 'CASE WHEN (SELECT pincode FROM users WHERE users.id = campaigns.brand_id) = ? THEN 0 ELSE 1 END',
                 [$pincode]
             ))
@@ -102,7 +107,7 @@ class DashboardController extends Controller
             'craft' => 'nullable|string|max:255',
             'bio' => 'nullable|string|max:1000',
             'location' => 'nullable|string|max:255',
-            'pincode' => ['nullable', 'string', new \App\Rules\ValidPincode()],
+            'pincode' => ['nullable', 'string', new ValidPincode],
             'phone' => ['nullable', 'string', 'regex:/^[6-9][0-9]{9}$/'],
             'avatar' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
             'website' => 'nullable|string|max:255',
@@ -120,7 +125,7 @@ class DashboardController extends Controller
         ]);
 
         $data = $request->only(['name', 'craft', 'bio', 'location', 'pincode', 'phone']);
-        $data['pincode'] = \App\Support\Pincode::normalise($request->pincode);
+        $data['pincode'] = Pincode::normalise($request->pincode);
         $data = array_merge($data, $this->socialDataFromRequest($request));
 
         // Handle avatar upload
@@ -140,9 +145,9 @@ class DashboardController extends Controller
     /**
      * Social/profile links from the profile form.
      */
-    private function socialDataFromRequest(\Illuminate\Http\Request $request): array
+    private function socialDataFromRequest(Request $request): array
     {
-        return \App\Models\User::socialDataFromInput($request->all());
+        return User::socialDataFromInput($request->all());
     }
 
     /**
@@ -259,7 +264,7 @@ class DashboardController extends Controller
             'processed_at' => now(),
         ]);
 
-        return back()->with('success', 'Withdrawal cancelled. ₹' . number_format((float) $payoutRequest->amount) . ' is back in your available balance.');
+        return back()->with('success', 'Withdrawal cancelled. ₹'.number_format((float) $payoutRequest->amount).' is back in your available balance.');
     }
 
     /**
@@ -277,10 +282,10 @@ class DashboardController extends Controller
         $minimum = PayoutRequest::MIN_AMOUNT;
 
         $request->validate([
-            'amount' => ['required', 'numeric', 'min:' . $minimum],
+            'amount' => ['required', 'numeric', 'min:'.$minimum],
             'note' => 'nullable|string|max:255',
         ], [
-            'amount.min' => 'The minimum withdrawal is ₹' . number_format($minimum) . '.',
+            'amount.min' => 'The minimum withdrawal is ₹'.number_format($minimum).'.',
         ]);
 
         if (! $user->hasPayoutDetails()) {
@@ -294,13 +299,13 @@ class DashboardController extends Controller
 
         if ($balance < $minimum) {
             return back()->withErrors([
-                'amount' => 'You need at least ₹' . number_format($minimum) . ' in released earnings to withdraw. Your balance is ₹' . number_format($balance) . '.',
+                'amount' => 'You need at least ₹'.number_format($minimum).' in released earnings to withdraw. Your balance is ₹'.number_format($balance).'.',
             ]);
         }
 
         if ($amount > $balance) {
             return back()->withErrors([
-                'amount' => 'You can withdraw up to ₹' . number_format($balance) . '.',
+                'amount' => 'You can withdraw up to ₹'.number_format($balance).'.',
             ]);
         }
 
@@ -318,21 +323,21 @@ class DashboardController extends Controller
             'status' => 'pending',
         ]);
 
-        foreach (\App\Models\User::where('role', 'admin')->get() as $admin) {
+        foreach (User::where('role', 'admin')->get() as $admin) {
             Notification::createFor(
                 userId: $admin->id,
                 type: 'payment',
-                title: 'Payout request from ' . $user->name,
-                body: '₹' . number_format($amount) . ' withdrawal waiting for review.',
+                title: 'Payout request from '.$user->name,
+                body: '₹'.number_format($amount).' withdrawal waiting for review.',
                 icon: '🏦',
                 link: '/admin/payout-requests',
                 fromUserId: $user->id
             );
         }
 
-        \App\Support\Mailer::deliver($user, new PayoutRequestedMail($user->name, (float) $payout->amount));
+        Mailer::deliver($user, new PayoutRequestedMail($user->name, (float) $payout->amount));
 
-        return back()->with('success', 'Payout request for ₹' . number_format($payout->amount) . ' submitted. The platform will process it shortly.');
+        return back()->with('success', 'Payout request for ₹'.number_format($payout->amount).' submitted. The platform will process it shortly.');
     }
 
     public function applications()
@@ -376,7 +381,7 @@ class DashboardController extends Controller
         $milestonesByCampaign = $milestones->groupBy('campaign_id');
 
         // Uploaded work per campaign
-        $deliveriesByCampaign = \App\Models\Delivery::where('creator_id', $user->id)
+        $deliveriesByCampaign = Delivery::where('creator_id', $user->id)
             ->with('campaign')
             ->latest()
             ->get()
@@ -403,7 +408,7 @@ class DashboardController extends Controller
 
         $file = $request->file('work_file');
 
-        \App\Models\Delivery::create([
+        Delivery::create([
             'campaign_id' => $campaign->id,
             'creator_id' => $user->id,
             // Work files are private and only served through the download route.
@@ -418,15 +423,15 @@ class DashboardController extends Controller
         Notification::createFor(
             userId: $campaign->brand_id,
             type: 'delivery',
-            title: 'uploaded work for ' . $campaign->title,
-            body: $user->name . ' sent a file: ' . $file->getClientOriginalName(),
+            title: 'uploaded work for '.$campaign->title,
+            body: $user->name.' sent a file: '.$file->getClientOriginalName(),
             icon: '📤',
-            link: '/brand/campaign/' . $campaign->id . '/milestones',
+            link: '/brand/campaign/'.$campaign->id.'/milestones',
             fromUserId: $user->id
         );
 
         if ($campaign->brand) {
-            \App\Support\Mailer::deliver($campaign->brand, new WorkSubmittedMail($campaign->brand->name, $user->name, $campaign->title));
+            Mailer::deliver($campaign->brand, new WorkSubmittedMail($campaign->brand->name, $user->name, $campaign->title));
         }
 
         return back()->with('success', 'Work uploaded! The startup has been notified.');
@@ -435,7 +440,7 @@ class DashboardController extends Controller
     /**
      * Delete an uploaded work file (creator only, own upload).
      */
-    public function deleteDelivery(\App\Models\Delivery $delivery)
+    public function deleteDelivery(Delivery $delivery)
     {
         $this->authorize('delete', $delivery);
 
@@ -496,7 +501,7 @@ class DashboardController extends Controller
         // Notify the brand
         $campaign = $milestone->campaign;
         if ($campaign && $campaign->brand_id !== $user->id) {
-            $statusText = match($request->status) {
+            $statusText = match ($request->status) {
                 'submitted' => 'submitted work for',
                 'in-progress' => 'started working on',
                 'revision' => 'requested revision for',
@@ -506,21 +511,20 @@ class DashboardController extends Controller
             Notification::createFor(
                 userId: $campaign->brand_id,
                 type: 'milestone',
-                title: $statusText . ' ' . $milestone->title,
+                title: $statusText.' '.$milestone->title,
                 body: $request->status === 'submitted'
-                    ? 'Delivered: ' . Str::limit($request->delivery_notes ?? 'Work submitted', 80)
-                    : $user->name . ' updated milestone status.',
+                    ? 'Delivered: '.Str::limit($request->delivery_notes ?? 'Work submitted', 80)
+                    : $user->name.' updated milestone status.',
                 icon: $request->status === 'submitted' ? '📦' : '🔄',
                 link: '/brand/dashboard',
                 fromUserId: $user->id
             );
 
             if ($request->status === 'submitted' && $campaign->brand) {
-                \App\Support\Mailer::deliver($campaign->brand, new WorkSubmittedMail($campaign->brand->name, $user->name, $campaign->title));
+                Mailer::deliver($campaign->brand, new WorkSubmittedMail($campaign->brand->name, $user->name, $campaign->title));
             }
         }
 
         return back()->with('success', 'Milestone updated!');
     }
-
 }

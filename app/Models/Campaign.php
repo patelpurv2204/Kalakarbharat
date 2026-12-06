@@ -108,15 +108,15 @@ class Campaign extends Model
         }
 
         if (in_array($this->status, ['completed', 'cancelled'], true)) {
-            return 'Closed ' . $this->deadline->format('M d, Y');
+            return 'Closed '.$this->deadline->format('M d, Y');
         }
 
         return match (true) {
-            $days < -1 => abs($days) . ' days overdue',
+            $days < -1 => abs($days).' days overdue',
             $days === -1 => '1 day overdue',
             $days === 0 => 'Due today',
             $days === 1 => '1 day left',
-            default => $days . ' days left',
+            default => $days.' days left',
         };
     }
 
@@ -232,10 +232,10 @@ class Campaign extends Model
                 Notification::createFor(
                     userId: $application->creator_id,
                     type: 'application',
-                    title: 'Proposal expired for ' . $this->title,
+                    title: 'Proposal expired for '.$this->title,
                     body: 'The brand did not respond within an hour, so the kaam is open again. You can apply once more.',
                     icon: '⌛',
-                    link: '/campaigns/' . $this->id,
+                    link: '/campaigns/'.$this->id,
                 );
             }
 

@@ -2,12 +2,12 @@
 
 namespace App\Models;
 
+use App\Casts\EncryptedOrPlain;
 use App\Mail\EmailVerificationMail;
 use App\Mail\PasswordResetMail;
 use App\Support\Mailer;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\URL;
@@ -87,8 +87,8 @@ class User extends Authenticatable implements MustVerifyEmail
         'last_seen_at' => 'datetime',
         'social_links' => 'array',
         'admin_permissions' => 'array',
-        'payout_account_number' => \App\Casts\EncryptedOrPlain::class,
-        'pan' => \App\Casts\EncryptedOrPlain::class,
+        'payout_account_number' => EncryptedOrPlain::class,
+        'pan' => EncryptedOrPlain::class,
         'kyc_reviewed_at' => 'datetime',
         'digest_opt_in' => 'boolean',
     ];
@@ -322,12 +322,12 @@ class User extends Authenticatable implements MustVerifyEmail
         }
 
         if ($this->payout_method === 'upi') {
-            return 'UPI · ' . $this->payout_upi;
+            return 'UPI · '.$this->payout_upi;
         }
 
-        return 'Bank · ' . $this->payout_account_name
-            . ' · A/C ' . $this->payout_account_number
-            . ' · IFSC ' . strtoupper((string) $this->payout_ifsc);
+        return 'Bank · '.$this->payout_account_name
+            .' · A/C '.$this->payout_account_number
+            .' · IFSC '.strtoupper((string) $this->payout_ifsc);
     }
 
     public function payoutDetailFields(): array
@@ -355,13 +355,13 @@ class User extends Authenticatable implements MustVerifyEmail
         }
 
         if ($this->payout_method === 'upi') {
-            return 'UPI · ' . $this->payout_upi;
+            return 'UPI · '.$this->payout_upi;
         }
 
         $account = (string) $this->payout_account_number;
-        $masked = strlen($account) > 4 ? str_repeat('•', strlen($account) - 4) . substr($account, -4) : $account;
+        $masked = strlen($account) > 4 ? str_repeat('•', strlen($account) - 4).substr($account, -4) : $account;
 
-        return 'Bank · ' . $this->payout_account_name . ' · A/C ' . $masked . ' · ' . strtoupper((string) $this->payout_ifsc);
+        return 'Bank · '.$this->payout_account_name.' · A/C '.$masked.' · '.strtoupper((string) $this->payout_ifsc);
     }
 
     public function socialAccounts(): array
@@ -399,7 +399,7 @@ class User extends Authenticatable implements MustVerifyEmail
         }
 
         if (! preg_match('#^[a-z][a-z0-9+.-]*://#i', $value)) {
-            $value = 'https://' . ltrim($value, '/');
+            $value = 'https://'.ltrim($value, '/');
         }
 
         return $value;

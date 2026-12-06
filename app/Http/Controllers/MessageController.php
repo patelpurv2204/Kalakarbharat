@@ -10,6 +10,7 @@ use App\Models\Notification;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 
 class MessageController extends Controller
 {
@@ -86,7 +87,7 @@ class MessageController extends Controller
 
         return redirect()
             ->route('messages', ['chat' => $conversation->id])
-            ->with('success', 'Conversation with ' . $user->name . ' is open.');
+            ->with('success', 'Conversation with '.$user->name.' is open.');
     }
 
     /**
@@ -119,7 +120,7 @@ class MessageController extends Controller
         ]);
 
         $recipient = $conversation->otherParticipant($user);
-        $link = '/messages?chat=' . $conversation->id;
+        $link = '/messages?chat='.$conversation->id;
 
         if ($recipient) {
             $alreadyTold = Notification::where('user_id', $recipient->id)
@@ -132,8 +133,8 @@ class MessageController extends Controller
                 Notification::createFor(
                     userId: $recipient->id,
                     type: 'message',
-                    title: 'New message from ' . $user->name,
-                    body: \Illuminate\Support\Str::limit($message->body, 90),
+                    title: 'New message from '.$user->name,
+                    body: Str::limit($message->body, 90),
                     icon: '💬',
                     link: $link,
                     fromUserId: $user->id

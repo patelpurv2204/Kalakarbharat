@@ -10,8 +10,10 @@ use App\Models\Notification;
 use App\Models\Payment;
 use App\Models\Review;
 use App\Models\User;
+use App\Support\Mailer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 
 class SharedController extends Controller
 {
@@ -108,7 +110,7 @@ class SharedController extends Controller
             $campaign->funded_at,
             '🔒',
             'Budget secured in escrow',
-            '₹' . number_format((float) $campaign->budget) . ' is held by the platform until you approve the work.'
+            '₹'.number_format((float) $campaign->budget).' is held by the platform until you approve the work.'
         );
 
         foreach ($campaign->applications()->with('creator')->get() as $application) {
@@ -117,9 +119,9 @@ class SharedController extends Controller
             $add(
                 $application->created_at,
                 '📋',
-                $name . ' sent a proposal',
+                $name.' sent a proposal',
                 $application->proposed_budget
-                    ? '₹' . number_format((float) $application->proposed_budget) . ' proposed.'
+                    ? '₹'.number_format((float) $application->proposed_budget).' proposed.'
                     : null
             );
 
@@ -127,21 +129,21 @@ class SharedController extends Controller
                 $add(
                     $application->updated_at,
                     '🤝',
-                    'You hired ' . $name,
-                    'Agreed rate ₹' . number_format($campaign->agreedAmount()) . '.'
+                    'You hired '.$name,
+                    'Agreed rate ₹'.number_format($campaign->agreedAmount()).'.'
                 );
             }
         }
 
         foreach ($campaign->milestones()->orderBy('order')->get() as $milestone) {
-            $add($milestone->created_at, '🎯', 'Milestone added: ' . $milestone->title);
+            $add($milestone->created_at, '🎯', 'Milestone added: '.$milestone->title);
 
             if ($milestone->status === 'approved') {
-                $add($milestone->updated_at, '✅', 'Milestone approved: ' . $milestone->title);
+                $add($milestone->updated_at, '✅', 'Milestone approved: '.$milestone->title);
             } elseif ($milestone->status === 'revision') {
-                $add($milestone->updated_at, '🔄', 'Revision requested: ' . $milestone->title, $milestone->revision_notes);
+                $add($milestone->updated_at, '🔄', 'Revision requested: '.$milestone->title, $milestone->revision_notes);
             } elseif ($milestone->status === 'submitted') {
-                $add($milestone->updated_at, '📤', 'Milestone submitted: ' . $milestone->title, 'Waiting for your review.');
+                $add($milestone->updated_at, '📤', 'Milestone submitted: '.$milestone->title, 'Waiting for your review.');
             }
         }
 
@@ -150,14 +152,14 @@ class SharedController extends Controller
         foreach ($campaign->deliveries()->with('creator', 'milestone')->get() as $delivery) {
             $details = collect([
                 $delivery->sizeHuman(),
-                $delivery->milestone?->title ? 'for milestone: ' . $delivery->milestone->title : null,
-                $delivery->note ? '💬 ' . $delivery->note : null,
+                $delivery->milestone?->title ? 'for milestone: '.$delivery->milestone->title : null,
+                $delivery->note ? '💬 '.$delivery->note : null,
             ])->filter()->implode(' · ');
 
             $add(
                 $delivery->created_at,
                 '📎',
-                ($delivery->creator->name ?? 'The creator') . ' uploaded ' . $delivery->file_name,
+                ($delivery->creator->name ?? 'The creator').' uploaded '.$delivery->file_name,
                 $details ?: null,
                 route('downloads.delivery', $delivery)
             );
@@ -168,7 +170,7 @@ class SharedController extends Controller
                 $payment->release_requested_at,
                 '👍',
                 'You approved the finished work',
-                '₹' . number_format((float) $payment->net) . ' is queued for release to the creator.'
+                '₹'.number_format((float) $payment->net).' is queued for release to the creator.'
             );
         }
 
@@ -177,7 +179,7 @@ class SharedController extends Controller
                 $payment->released_at,
                 '💸',
                 'Payment released to the creator',
-                '₹' . number_format((float) $payment->net) . ' paid. This kaam is complete.'
+                '₹'.number_format((float) $payment->net).' paid. This kaam is complete.'
             );
         }
 
@@ -190,7 +192,7 @@ class SharedController extends Controller
                 $review->created_at,
                 '⭐',
                 'You reviewed the creator',
-                $review->rating . '/5' . ($review->comment ? ' — ' . \Illuminate\Support\Str::limit($review->comment, 80) : '')
+                $review->rating.'/5'.($review->comment ? ' — '.Str::limit($review->comment, 80) : '')
             );
         }
 
@@ -250,15 +252,15 @@ class SharedController extends Controller
         Notification::createFor(
             userId: $campaign->brand_id,
             type: 'application',
-            title: $user->name . ' applied to ' . $campaign->title,
-            body: '₹' . number_format((float) ($application->proposed_budget ?? $campaign->budget)) . ' proposed. Answer within an hour to secure the creator.',
+            title: $user->name.' applied to '.$campaign->title,
+            body: '₹'.number_format((float) ($application->proposed_budget ?? $campaign->budget)).' proposed. Answer within an hour to secure the creator.',
             icon: '📋',
             link: '/brand/applicants',
             fromUserId: $user->id
         );
 
         if ($campaign->brand) {
-            \App\Support\Mailer::deliver($campaign->brand, new ApplicationReceivedMail(
+            Mailer::deliver($campaign->brand, new ApplicationReceivedMail(
                 $campaign->brand->name,
                 $user->name,
                 $campaign->title,
@@ -304,5 +306,4 @@ class SharedController extends Controller
 
         return view('pages.shared.payments', compact('payments', 'user', 'total', 'escrow', 'pending'));
     }
-
 }

@@ -17,10 +17,10 @@ class RazorpayCheck extends Command
         $keyId = trim((string) config('razorpay.key_id'));
         $keySecret = trim((string) config('razorpay.key_secret'));
 
-        $this->line('Key ID:     ' . ($keyId === '' ? '<error>missing</error>' : $keyId));
-        $this->line('Key secret: ' . ($keySecret === '' ? '<error>missing</error>' : 'set (' . strlen($keySecret) . ' chars)'));
-        $this->line('Mode:       ' . (str_starts_with($keyId, 'rzp_live_') ? 'LIVE' : (str_starts_with($keyId, 'rzp_test_') ? 'test' : 'unknown')));
-        $this->line('Config cache: ' . (app()->configurationIsCached() ? 'cached (run php artisan config:clear after editing .env)' : 'not cached'));
+        $this->line('Key ID:     '.($keyId === '' ? '<error>missing</error>' : $keyId));
+        $this->line('Key secret: '.($keySecret === '' ? '<error>missing</error>' : 'set ('.strlen($keySecret).' chars)'));
+        $this->line('Mode:       '.(str_starts_with($keyId, 'rzp_live_') ? 'LIVE' : (str_starts_with($keyId, 'rzp_test_') ? 'test' : 'unknown')));
+        $this->line('Config cache: '.(app()->configurationIsCached() ? 'cached (run php artisan config:clear after editing .env)' : 'not cached'));
 
         if ($keyId === '' || $keySecret === '') {
             $this->newLine();
@@ -45,7 +45,7 @@ class RazorpayCheck extends Command
                 ->get('https://api.razorpay.com/v1/orders', ['count' => 1]);
         } catch (ConnectionException $e) {
             $this->newLine();
-            $this->error('Could not reach Razorpay: ' . $e->getMessage());
+            $this->error('Could not reach Razorpay: '.$e->getMessage());
 
             return self::FAILURE;
         }
@@ -58,8 +58,8 @@ class RazorpayCheck extends Command
         }
 
         $this->newLine();
-        $this->error('Razorpay rejected the keys (HTTP ' . $response->status() . '): '
-            . ($response->json('error.description') ?? 'unknown error'));
+        $this->error('Razorpay rejected the keys (HTTP '.$response->status().'): '
+            .($response->json('error.description') ?? 'unknown error'));
         $this->line('Generate a fresh key pair in the Razorpay Dashboard and paste both values into .env.');
 
         return self::FAILURE;

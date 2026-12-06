@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Mail\NotificationDigestMail;
 use App\Models\Notification;
 use App\Models\User;
+use App\Support\Mailer;
 use Illuminate\Console\Command;
 
 class SendNotificationDigest extends Command
@@ -31,7 +32,7 @@ class SendNotificationDigest extends Command
 
                     $highlights = $unread->take(5)->pluck('title')->implode('; ');
 
-                    \App\Support\Mailer::deliver($user, new NotificationDigestMail(
+                    Mailer::deliver($user, new NotificationDigestMail(
                         $user->name,
                         $user->unreadNotificationCount(),
                         $highlights
@@ -41,7 +42,7 @@ class SendNotificationDigest extends Command
                 }
             });
 
-        $this->info('Sent ' . $sent . ' notification digest' . ($sent === 1 ? '.' : 's.'));
+        $this->info('Sent '.$sent.' notification digest'.($sent === 1 ? '.' : 's.'));
 
         return self::SUCCESS;
     }

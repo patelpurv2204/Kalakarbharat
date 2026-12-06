@@ -6,6 +6,7 @@ use App\Models\Application;
 use App\Models\Campaign;
 use App\Models\Notification;
 use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -16,7 +17,7 @@ class SchedulerTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(\Database\Seeders\DatabaseSeeder::class);
+        $this->seed(DatabaseSeeder::class);
     }
 
     private function user(string $email): User
@@ -28,7 +29,7 @@ class SchedulerTest extends TestCase
     {
         return Campaign::create(array_merge([
             'brand_id' => $brand->id,
-            'title' => 'Scheduled brief ' . uniqid(),
+            'title' => 'Scheduled brief '.uniqid(),
             'description' => 'Testing schedule',
             'craft' => 'illustration',
             'budget' => 10000,

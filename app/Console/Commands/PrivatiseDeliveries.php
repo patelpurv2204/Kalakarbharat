@@ -35,10 +35,10 @@ class PrivatiseDeliveries extends Command
             }
         });
 
-        $this->info(($dryRun ? 'Would move ' : 'Moved ') . $moved . ' file' . ($moved === 1 ? '' : 's') . ' to the private disk.');
+        $this->info(($dryRun ? 'Would move ' : 'Moved ').$moved.' file'.($moved === 1 ? '' : 's').' to the private disk.');
 
         if ($missing > 0) {
-            $this->warn($missing . ' file' . ($missing === 1 ? ' was' : 's were') . ' not found on the public disk (already private or deleted).');
+            $this->warn($missing.' file'.($missing === 1 ? ' was' : 's were').' not found on the public disk (already private or deleted).');
         }
 
         return self::SUCCESS;
