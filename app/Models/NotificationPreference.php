@@ -18,6 +18,7 @@ class NotificationPreference extends Model
         'payment' => 'Payments, payouts & KYC',
         'review' => 'Reviews',
         'campaign' => 'Campaign updates',
+        'account' => 'Account & security',
         'system' => 'Platform announcements',
     ];
 

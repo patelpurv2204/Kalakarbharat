@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'KalakarBharat')</title>
     <script>
         try { var t = localStorage.getItem('kb-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
@@ -12,6 +13,19 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/dashboard.css') }}">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect rx='20' width='100' height='100' fill='%236C3CE9'/><text x='50' y='68' text-anchor='middle' font-size='55' font-family='sans-serif' font-weight='800' fill='white'>K</text></svg>">
+    @if (file_exists(public_path('build/manifest.json')))
+        @vite('resources/js/app.js')
+    @endif
+    <style>
+        .kb-toasts { position: fixed; right: 18px; bottom: 18px; z-index: 9999; display: grid; gap: 10px; max-width: 340px; }
+        .kb-toast { background: var(--paper, #fff); color: var(--ink, #231b3d); border: 1px solid var(--line, #e5e0f5); border-left: 4px solid var(--violet, #6c3ce9); border-radius: 12px; padding: 12px 14px; box-shadow: 0 18px 40px rgba(35, 27, 61, 0.18); cursor: pointer; animation: kb-toast-in 0.22s ease-out; }
+        .kb-toast strong { display: block; font-size: 0.86rem; margin-bottom: 3px; }
+        .kb-toast p { margin: 0; font-size: 0.78rem; color: var(--ink-soft, #6b6484); line-height: 1.45; }
+        .kb-reduced-motion .kb-toast { animation: none; }
+        .notif-panel[hidden] { display: none !important; }
+        @keyframes kb-toast-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+        @media (max-width: 640px) { .kb-toasts { left: 12px; right: 12px; max-width: none; } }
+    </style>
     @yield('head')
 </head>
 <body>
@@ -27,7 +41,7 @@
                 <x-icon name="sun" class="icon-sun" />
             </button>
             <div id="notifSwitcher" class="notif-switch">
-
+                @include('components.application-notifications')
             </div>
         </header>
 
@@ -49,26 +63,17 @@
 
     @include('components.mobile-nav')
 
-            <script>
-            window.kbNotif = window.kbNotif || {};
-            window.kbNotif.unread = function () {
-                var x = new XMLHttpRequest();
-                x.open('GET', '{{ route('api.notifications.unread') }}' + '?_=' + Date.now(), true);
-                x.onreadystatechange = function () {
-                    if (x.readyState === 4 && x.status === 200) {
-                        try {
-                            var d = JSON.parse(x.responseText);
-                            var bar = document.getElementById('notifBar');
-                            if (bar) bar.setAttribute('data-unread', (d.unread_count || 0));
-                            var c = document.getElementById('notifCount');
-                            if (c && d.unread_count > 0) c.textContent = d.unread_count > 99 ? '99+' : d.unread_count;
-                        } catch (e) {}
-                    }
-                };
-                x.send();
+        <script>
+            window.kbRealtime = {
+                enabled: {{ config('broadcasting.default') === 'reverb' ? 'true' : 'false' }},
+                key: @json(config('broadcasting.connections.reverb.key')),
+                host: @json(config('broadcasting.connections.reverb.options.host')),
+                port: {{ (int) config('broadcasting.connections.reverb.options.port', 8080) }},
+                scheme: @json(config('broadcasting.connections.reverb.options.scheme', 'http')),
+                channels: @json($kbRealtimeChannels ?? []),
             };
-            window.kbNotif.unread();
         </script>
+        <script src="{{ asset('js/notifications.js') }}?v={{ filemtime(public_path('js/notifications.js')) }}"></script>
         <script src="{{ asset('js/dashboard.js') }}"></script>
         @yield('scripts')
     </body>

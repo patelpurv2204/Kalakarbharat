@@ -17,6 +17,9 @@ Schedule::command('campaigns:deadline-reminders --days=3')->dailyAt('09:00')->wi
 // One morning summary for people who opted into the digest.
 Schedule::command('notifications:digest')->dailyAt('08:00')->withoutOverlapping();
 
+// Read notifications are kept for 90 days, then pruned.
+Schedule::command('notifications:prune-read --days=90')->dailyAt('03:00')->withoutOverlapping();
+
 // Post-and-forget kaam that was never funded is closed after 30 days.
 Schedule::command('campaigns:cleanup --days=30')->dailyAt('02:00')->withoutOverlapping();
 

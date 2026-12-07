@@ -18,6 +18,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\NotificationPreferenceController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\SharedController;
 use Illuminate\Support\Facades\Route;
 
@@ -193,6 +194,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/settings/notifications', [NotificationPreferenceController::class, 'edit'])->name('notifications.settings');
     Route::post('/settings/notifications', [NotificationPreferenceController::class, 'update'])->name('notifications.settings.update');
     Route::post('/notifications/read-all', [NotificationController::class, 'readAllPage'])->name('notifications.readAll');
+    Route::post('/notifications/bulk', [NotificationController::class, 'bulk'])->name('notifications.bulk');
+    Route::post('/settings/push-subscription', [PushSubscriptionController::class, 'store'])->name('push.subscribe');
+    Route::delete('/settings/push-subscription', [PushSubscriptionController::class, 'destroy'])->name('push.unsubscribe');
     Route::post('/notifications/{notification}/open', [NotificationController::class, 'openPage'])->name('notifications.open');
     Route::post('/notifications/{notification}/mark-read', [NotificationController::class, 'markReadPage'])->name('notifications.read');
     Route::get('/api/notifications', [NotificationController::class, 'index'])->name('api.notifications');

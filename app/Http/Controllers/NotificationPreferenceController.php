@@ -36,7 +36,10 @@ class NotificationPreferenceController extends Controller
             );
         }
 
-        $user->update(['digest_opt_in' => $request->boolean('digest_opt_in')]);
+        $user->update([
+            'digest_opt_in' => $request->boolean('digest_opt_in'),
+            'notification_sound' => $request->boolean('notification_sound'),
+        ]);
 
         return back()->with('success', 'Notification preferences saved.');
     }
