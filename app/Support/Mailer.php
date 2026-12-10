@@ -36,10 +36,13 @@ class Mailer
     }
 
     /**
-     * Queue one transactional email. Any transport problem is reported and
+     * Send one transactional email. Any transport problem is reported and
      * swallowed so the money or workflow action that triggered it still runs.
+     *
+     * Critical account emails (verification, password reset) must not wait on
+     * a queue worker, so they pass $queue = false and go out immediately.
      */
-    public static function deliver(?User $user, Mailable $mailable): void
+    public static function deliver(?User $user, Mailable $mailable, bool $queue = true): void
     {
         if (! $user || ! filled($user->email)) {
             return;
@@ -52,7 +55,11 @@ class Mailer
         }
 
         try {
-            Mail::to($user->email)->queue($mailable);
+            if ($queue) {
+                Mail::to($user->email)->queue($mailable);
+            } else {
+                Mail::to($user->email)->send($mailable);
+            }
         } catch (Throwable $e) {
             report($e);
         }

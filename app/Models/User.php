@@ -483,17 +483,34 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * While the platform-wide switch is off, every account counts as verified
+     * so no page is gated and no verification prompts are shown.
+     */
+    public function hasVerifiedEmail(): bool
+    {
+        return ! Setting::emailVerificationEnabled() || parent::hasVerifiedEmail();
+    }
+
+    /**
      * Branded verification email instead of Laravel's stock notification.
      */
     public function sendEmailVerificationNotification(): void
     {
+        if (! Setting::emailVerificationEnabled()) {
+            return;
+        }
+
+        $minutes = Setting::emailVerificationLinkMinutes();
+
         $url = URL::temporarySignedRoute(
             'verification.verify',
-            now()->addMinutes(60),
+            now()->addMinutes($minutes),
             ['id' => $this->getKey(), 'hash' => sha1($this->getEmailForVerification())]
         );
 
-        Mailer::deliver($this, new EmailVerificationMail($this->name, $url));
+        // Sent immediately (not queued) so a missing queue worker can never
+        // leave a new account without a verification link.
+        Mailer::deliver($this, new EmailVerificationMail($this->name, $url, $minutes), queue: false);
     }
 
     /**

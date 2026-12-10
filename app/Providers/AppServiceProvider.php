@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\Setting;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -21,6 +22,14 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Mail details saved by an admin take over from .env at runtime. A
+        // missing settings table (fresh install, migrations) must not stop boot.
+        try {
+            Setting::applyMailConfig();
+        } catch (\Throwable) {
+            //
+        }
+
         // Which private channels the bell should join for the signed-in person.
         View::composer('layouts.dashboard', function ($view) {
             $user = Auth::user();

@@ -123,4 +123,18 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Email Verification
+    |--------------------------------------------------------------------------
+    |
+    | Platform-wide switch for the email verification requirement. When off,
+    | every account is treated as verified: no verification emails are sent and
+    | nothing is gated. Set EMAIL_VERIFICATION_ENABLED=false to turn it off
+    | temporarily (for example until SMTP is configured), true to require it.
+    |
+    */
+
+    'email_verification' => (bool) env('EMAIL_VERIFICATION_ENABLED', true),
+
 ];

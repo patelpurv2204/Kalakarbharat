@@ -46,10 +46,14 @@ Route::get('/reset-password/{token}', [PasswordResetController::class, 'showRese
 Route::post('/reset-password', [PasswordResetController::class, 'resetPassword'])->middleware('guest')->middleware('throttle:5,1')->name('password.update');
 
 // --- Email verification ---
+// The signed link itself proves ownership of the inbox, so it must work on
+// any device/browser: it verifies the account from the {id} in the URL and
+// signs the person in when they are not already authenticated.
+Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
+    ->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
+
 Route::middleware('auth')->group(function () {
     Route::get('/email/verify', [EmailVerificationController::class, 'notice'])->name('verification.notice');
-    Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
-        ->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
     Route::post('/email/verification-notification', [EmailVerificationController::class, 'send'])
         ->middleware('throttle:6,1')->name('verification.send');
 });
@@ -134,6 +138,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/reports/users/{user}', [AdminController::class, 'individualReport'])->middleware('admin.can:reports')->name('reports.user');
         Route::get('/settings', [AdminController::class, 'settings'])->middleware('admin.can:settings')->name('settings');
         Route::post('/settings', [AdminController::class, 'updateSettings'])->middleware('admin.can:settings')->name('settings.update');
+        Route::post('/settings/test-mail', [AdminController::class, 'testMail'])->middleware('admin.can:settings')->name('settings.test-mail');
 
         // Crafts/categories shown in the post-kaam picker and public pages.
         Route::get('/categories', [CategoryController::class, 'index'])->middleware('admin.can:categories')->name('categories');

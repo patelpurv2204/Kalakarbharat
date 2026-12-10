@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Mail\PlatformMail;
 use App\Models\Application;
 use App\Models\Campaign;
 use App\Models\Delivery;
@@ -14,6 +15,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Mail;
 
 class DashboardController extends Controller
 {
@@ -157,14 +159,112 @@ class DashboardController extends Controller
     {
         return view('pages.admin.settings', [
             'showPlatformFee' => Setting::platformFeeVisible(),
+            'emailVerificationEnabled' => Setting::emailVerificationEnabled(),
+            'emailVerificationLinkMinutes' => Setting::emailVerificationLinkMinutes(),
+            'emailVerificationResendPerHour' => Setting::emailVerificationResendPerHour(),
+            'mailMailer' => Setting::mailerName(),
+            'mailHost' => Setting::mailHost(),
+            'mailPort' => Setting::mailPort(),
+            'mailEncryption' => Setting::mailEncryption(),
+            'mailUsername' => Setting::mailUsername(),
+            'mailPasswordSet' => Setting::mailPasswordSet(),
+            'mailFromAddress' => Setting::mailFromAddress(),
+            'mailFromName' => Setting::mailFromName(),
         ]);
     }
 
     public function updateSettings(Request $request)
     {
+        if ($request->input('section') === 'email_verification') {
+            $validated = $request->validate([
+                'email_verification_link_minutes' => 'required|integer|min:5|max:1440',
+                'email_verification_resend_per_hour' => 'required|integer|min:1|max:60',
+            ]);
+
+            Setting::set('email_verification_enabled', $request->boolean('email_verification_enabled') ? '1' : '0');
+            Setting::set('email_verification_link_minutes', (string) $validated['email_verification_link_minutes']);
+            Setting::set('email_verification_resend_per_hour', (string) $validated['email_verification_resend_per_hour']);
+
+            return back()->with('success', 'Email verification settings saved.');
+        }
+
+        if ($request->input('section') === 'mail') {
+            $mailer = (string) $request->input('mail_mailer', 'smtp');
+
+            $rules = [
+                'mail_mailer' => 'required|in:smtp,log',
+                'mail_from_address' => 'required|email|max:180',
+                'mail_from_name' => 'required|string|max:100',
+            ];
+
+            if ($mailer === 'smtp') {
+                $rules += [
+                    'mail_host' => 'required|string|max:180',
+                    'mail_port' => 'required|integer|between:1,65535',
+                    'mail_encryption' => 'required|in:none,tls,ssl',
+                    'mail_username' => 'nullable|string|max:180',
+                    'mail_password' => 'nullable|string|max:1000',
+                ];
+            }
+
+            $validated = $request->validate($rules);
+
+            Setting::set('mail_mailer', $mailer);
+            Setting::set('mail_from_address', $validated['mail_from_address']);
+            Setting::set('mail_from_name', $validated['mail_from_name']);
+
+            if ($mailer === 'smtp') {
+                Setting::set('mail_host', $validated['mail_host']);
+                Setting::set('mail_port', (string) $validated['mail_port']);
+                Setting::set('mail_encryption', $validated['mail_encryption']);
+                Setting::set('mail_username', filled($validated['mail_username'] ?? null) ? $validated['mail_username'] : null);
+
+                // A blank password box keeps the saved one; removing it takes the checkbox.
+                if ($request->boolean('mail_password_clear')) {
+                    Setting::setMailPassword(null);
+                } elseif (filled($validated['mail_password'] ?? null)) {
+                    // Providers show app passwords with spaces; SMTP wants them without.
+                    Setting::setMailPassword(preg_replace('/\s+/', '', $validated['mail_password']));
+                }
+            }
+
+            return back()->with('success', 'Mail settings saved. Send a test email to confirm delivery works.');
+        }
+
         Setting::set('show_platform_fee', $request->boolean('show_platform_fee') ? '1' : '0');
 
         return back()->with('success', 'Platform settings saved.');
+    }
+
+    /**
+     * Send one message through the saved mail settings, so an admin can prove
+     * the SMTP account works before verification or payout mail relies on it.
+     */
+    public function testMail(Request $request)
+    {
+        $validated = $request->validate([
+            'test_email' => 'required|email|max:180',
+        ]);
+
+        if (Setting::mailerName() === 'log') {
+            return back()->withErrors([
+                'test_email' => 'The mailer is set to Log, so nothing is delivered. Choose SMTP, save, then test again.',
+            ]);
+        }
+
+        try {
+            Mail::to($validated['test_email'])->send(new PlatformMail(
+                headline: 'KalakarBharat mail test',
+                bodyText: 'This test message came from the platform settings page. If you can read it, mail delivery is working.',
+                recipientName: Auth::user()?->name,
+            ));
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()->withErrors(['test_email' => 'Could not send: '.$e->getMessage()]);
+        }
+
+        return back()->with('success', 'Test email sent to '.$validated['test_email'].'. Check that inbox (and spam).');
     }
 
     /**

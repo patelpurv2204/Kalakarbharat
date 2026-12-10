@@ -47,6 +47,20 @@
 
         <main class="main">
             <div class="container">
+                @auth
+                    @unless(auth()->user()->hasVerifiedEmail())
+                        <div class="alert verify-banner">
+                            <div class="verify-banner-text">
+                                <strong>Confirm your email to unlock everything.</strong>
+                                <span>We sent a verification link to {{ auth()->user()->email }}. Check your inbox (and spam), or send it again.</span>
+                            </div>
+                            <form method="POST" action="{{ route('verification.send') }}">
+                                @csrf
+                                <button type="submit" class="btn btn-primary btn-sm">Resend link</button>
+                            </form>
+                        </div>
+                    @endunless
+                @endauth
                 @if(session('success'))
                     <div class="alert alert-success">{{ session('success') }}</div>
                 @endif

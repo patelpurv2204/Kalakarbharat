@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Mail\WelcomeMail;
+use App\Models\Setting;
 use App\Models\User;
 use App\Rules\ValidPincode;
 use App\Support\AvatarArt;
@@ -41,7 +42,9 @@ class AuthController extends Controller
 
             $request->session()->regenerate();
 
-            return $this->redirectByRole(Auth::user());
+            // Honour the page the guest was trying to open (for example an
+            // email verification link) instead of always going to the dashboard.
+            return redirect()->intended(route($this->dashboardRoute(Auth::user())));
         }
 
         return back()->withErrors(['email' => 'Invalid credentials.']);
@@ -102,7 +105,14 @@ class AuthController extends Controller
         // Welcome them and ask them to confirm their email before they can
         // post, apply, fund or withdraw.
         Mailer::deliver($user, new WelcomeMail($user->name, $user->email, $user->isBrand()));
-        $user->sendEmailVerificationNotification();
+
+        if (Setting::emailVerificationEnabled()) {
+            $user->sendEmailVerificationNotification();
+        } else {
+            // Verification is switched off platform-wide, so the account starts
+            // with full access (and stays verified if it is switched back on).
+            $user->forceFill(['email_verified_at' => now()])->save();
+        }
 
         return $this->redirectByRole($user);
     }
@@ -118,11 +128,16 @@ class AuthController extends Controller
 
     private function redirectByRole(User $user)
     {
+        return redirect()->route($this->dashboardRoute($user));
+    }
+
+    private function dashboardRoute(User $user): string
+    {
         return match ($user->role) {
-            'creator' => redirect()->route('creator.dashboard'),
-            'brand' => redirect()->route('brand.dashboard'),
-            'admin' => redirect()->route('admin.dashboard'),
-            default => redirect('/'),
+            'creator' => 'creator.dashboard',
+            'brand' => 'brand.dashboard',
+            'admin' => 'admin.dashboard',
+            default => 'home',
         };
     }
 }
